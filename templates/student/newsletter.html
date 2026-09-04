@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}AI Newsletter - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">AI Newsletter</h1>
+        <p class="page-subtitle">The latest in artificial intelligence, updated daily.</p>
+    </div>
+</div>
+
+<div class="newsletter-header">
+    <div class="article-source">Today's Digest</div>
+    <p class="text-muted" style="font-size:14px;">
+        Stay updated with developments in Artificial Intelligence, Machine Learning, LLMs, and more.
+    </p>
+</div>
+
+{% if articles %}
+    {% for article in articles %}
+    <div class="article-card">
+        <div class="article-source">{{ article.source or 'AI News' }} · {{ article.category or 'AI' }}</div>
+        <div class="article-title">{{ article.title }}</div>
+        {% if article.summary %}<div class="article-summary">{{ article.summary }}</div>{% endif %}
+        <div class="flex-between">
+            <div class="article-meta">
+                <span>Published: {{ article.display_date }}</span>
+            </div>
+            <a href="{{ article.url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Read Article →</a>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="empty-state">
+        <h3>No articles yet</h3>
+        <p>The newsletter feed will be populated soon. Please check back.</p>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}About - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="content-page" style="padding-top:48px;">
+    <h1 class="page-title">About {{ app_name }}</h1>
+    <p class="page-subtitle">A complete digital library management system for our college.</p>
+    <div class="mt-32">
+        <div class="info-panel">
+            <div class="block-title">Our Library</div>
+            <p class="text-muted">
+                {{ app_name }} is a modern, barcode-based library management system that helps students
+                search books, manage loans, and track their library accounts entirely online.
+                Library staff use the system to manage inventory, process issues and returns,
+                and keep all records organized.
+            </p>
+        </div>
+        <div class="info-panel">
+            <div class="block-title">Student Services</div>
+            <ul style="list-style:none; color:var(--text-muted);">
+                <li>• Search the full book catalog</li>
+                <li>• View book availability and location</li>
+                <li>• Track borrowed books and due dates</li>
+                <li>• View fines and outstanding dues</li>
+                <li>• Read the latest AI newsletter</li>
+            </ul>
+        </div>
+        <div class="info-panel">
+            <div class="block-title">Library Services</div>
+            <ul style="list-style:none; color:var(--text-muted);">
+                <li>• Barcode-based book identification</li>
+                <li>• Student ID card scanning</li>
+                <li>• Automated due-date reminders</li>
+                <li>• Bulk import of books and students</li>
+                <li>• Detailed reports and audit logs</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

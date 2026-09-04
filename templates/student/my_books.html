@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}My Books - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">My Books</h1>
+        <p class="page-subtitle">Your borrowing history and active loans.</p>
+    </div>
+</div>
+
+{% if loans %}
+    <h3 class="block-title">Currently Borrowed</h3>
+    <div class="table-wrapper mb-24">
+        <table class="table">
+            <thead><tr><th>Book</th><th>Issue Date</th><th>Due Date</th><th>Days Left</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for loan in loans if loan.status in ('issued', 'overdue') %}
+            <tr>
+                <td>
+                    <strong>{{ loan.book_copy.book.title }}</strong><br>
+                    <span class="text-muted">{{ loan.book_copy.book.author }}</span>
+                </td>
+                <td>{{ loan.issued_at.strftime('%d-%m-%Y') }}</td>
+                <td>{{ loan.due_date.strftime('%d-%m-%Y') }}</td>
+                <td>
+                    {% if loan.is_overdue %}
+                        <span class="text-danger">{{ loan.days_overdue }} day(s) overdue</span>
+                    {% else %}
+                        {{ loan.days_remaining }}
+                    {% endif %}
+                </td>
+                <td><span class="badge badge-{{ loan.status }}">{{ loan.status|title }}</span></td>
+                <td>
+                    {% if loan.status == 'issued' %}
+                    <form method="POST" action="{{ url_for('student.request_extension', loan_id=loan.id) }}" style="display:inline;">
+                        <input type="hidden" name="reason" value="">
+                        <button class="btn btn-secondary btn-sm" type="submit">Request Extension</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h3 class="block-title">Returned Books</h3>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Book</th><th>Issue Date</th><th>Return Date</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for loan in loans if loan.status == 'returned' %}
+            <tr>
+                <td>
+                    <strong>{{ loan.book_copy.book.title }}</strong><br>
+                    <span class="text-muted">{{ loan.book_copy.book.author }}</span>
+                </td>
+                <td>{{ loan.issued_at.strftime('%d-%m-%Y') }}</td>
+                <td>{{ loan.returned_at.strftime('%d-%m-%Y') if loan.returned_at else '-' }}</td>
+                <td><span class="badge badge-returned">Returned</span></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="empty-state">
+        <h3>No loans yet</h3>
+        <p>You haven't borrowed any books yet. Visit the library to get started.</p>
+        <div class="mt-16"><a href="{{ url_for('student.search') }}" class="btn btn-primary">Search Books</a></div>
+    </div>
+{% endif %}
+{% endblock %}

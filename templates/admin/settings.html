@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Library Settings - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Library Settings</h1>
+        <p class="page-subtitle">Configure library rules and features.</p>
+    </div>
+</div>
+
+<div class="content-page">
+<div class="info-panel">
+    <form method="POST" action="{{ url_for('librarian.settings') }}">
+        <div class="grid" style="grid-template-columns:1fr 1fr;">
+            <div class="form-group">
+                <label class="form-label">Library Name</label>
+                <input class="form-input" type="text" name="library_name" value="{{ settings.get('library_name', 'College Library') }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Default Loan Period (days)</label>
+                <input class="form-input" type="number" name="loan_period" value="{{ settings.get('loan_period', 15) }}" min="1">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Maximum Books Per Student</label>
+                <input class="form-input" type="number" name="max_books" value="{{ settings.get('max_books', 3) }}" min="1">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Reminder Before Due (days)</label>
+                <input class="form-input" type="number" name="reminder_days" value="{{ settings.get('reminder_days', 2) }}" min="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Fine Per Overdue Day (₹)</label>
+                <input class="form-input" type="number" name="fine_per_day" value="{{ settings.get('fine_per_day', 5) }}" step="0.5" min="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Maximum Fine (₹)</label>
+                <input class="form-input" type="number" name="max_fine" value="{{ settings.get('max_fine', 500) }}" step="10" min="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Grace Period (days)</label>
+                <input class="form-input" type="number" name="grace_period" value="{{ settings.get('grace_period', 0) }}" min="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email Notifications</label>
+                <select class="form-select" name="email_enabled">
+                    <option value="true" {{ 'selected' if settings.get('email_enabled') == 'true' }}>Enabled</option>
+                    <option value="false" {{ 'selected' if settings.get('email_enabled') != 'true' }}>Disabled</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">SMS Notifications</label>
+                <select class="form-select" name="sms_enabled">
+                    <option value="true" {{ 'selected' if settings.get('sms_enabled') == 'true' }}>Enabled</option>
+                    <option value="false" {{ 'selected' if settings.get('sms_enabled') != 'true' }}>Disabled</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">AI Newsletter</label>
+                <select class="form-select" name="newsletter_enabled">
+                    <option value="true" {{ 'selected' if settings.get('newsletter_enabled') == 'true' }}>Enabled</option>
+                    <option value="false" {{ 'selected' if settings.get('newsletter_enabled') != 'true' }}>Disabled</option>
+                </select>
+            </div>
+        </div>
+        <div class="mt-24">
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+    </form>
+</div>
+</div>
+{% endblock %}

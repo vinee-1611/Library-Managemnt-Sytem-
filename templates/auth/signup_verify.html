@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Email - {{ app_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-logo">📚 {{ app_name }}</div>
+            <div class="auth-subtitle">Verify your email address</div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-16">
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <p class="text-muted" style="text-align:center; font-size:14px; line-height:1.6;">
+                We sent a one-time verification code to<br>
+                <strong style="color:var(--text);">{{ email }}</strong>.<br>
+                Please enter it below to complete your account creation.
+            </p>
+
+            <form method="POST" action="{{ url_for('auth.signup_verify') }}">
+                <input type="hidden" name="__csrf" value="{{ csrf_token }}">
+                <div class="form-group">
+                    <label class="form-label" for="otp">Verification Code <span class="required">*</span></label>
+                    <input class="form-input" type="text" id="otp" name="otp" required autofocus
+                           inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+                           placeholder="Enter the 6-digit code" style="text-align:center; letter-spacing:6px; font-weight:700; font-size:20px;">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Verify &amp; Create Account</button>
+            </form>
+
+            <form method="POST" action="{{ url_for('auth.signup_resend') }}" class="mt-12" style="text-align:center;">
+                <input type="hidden" name="__csrf" value="{{ csrf_token }}">
+                <button type="submit" class="btn-link" style="background:none; border:none; color:var(--accent); font-size:13px; font-weight:600; cursor:pointer;">
+                    Resend verification code
+                </button>
+            </form>
+
+            <div class="mt-24 text-muted" style="text-align:center; font-size:13px;">
+                <p>Entered the wrong details?</p>
+                <p class="mt-8"><a href="{{ url_for('auth.signup') }}" style="color:var(--accent); font-weight:600;">Start over</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

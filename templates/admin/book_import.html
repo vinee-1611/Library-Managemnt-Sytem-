@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Import Books - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Import Books</h1>
+        <p class="page-subtitle">Bulk import books from CSV or Excel files.</p>
+    </div>
+    <a href="{{ url_for('books.index') }}" class="btn btn-secondary">← Back</a>
+</div>
+
+<div class="content-page">
+<div class="info-panel">
+    <div class="block-title">Required Columns</div>
+    <p class="text-muted mb-16">The following columns are recognized (case-insensitive). Only <strong>title</strong> and <strong>author</strong> are required.</p>
+    <div class="table-wrapper mb-24">
+        <table class="table">
+            <thead><tr><th>Column</th><th>Required</th><th>Example</th></tr></thead>
+            <tbody>
+                <tr><td>title / book_title</td><td><span class="badge badge-overdue">Required</span></td><td>Python Programming</td></tr>
+                <tr><td>author</td><td><span class="badge badge-overdue">Required</span></td><td>Mark Lutz</td></tr>
+                <tr><td>book_code / code</td><td>No</td><td>PY-1023</td></tr>
+                <tr><td>barcode</td><td>No</td><td>BK-0001</td></tr>
+                <tr><td>isbn</td><td>No</td><td>9781449355739</td></tr>
+                <tr><td>publisher</td><td>No</td><td>O'Reilly</td></tr>
+                <tr><td>category / subject</td><td>No</td><td>Programming</td></tr>
+                <tr><td>department</td><td>No</td><td>Computer Science</td></tr>
+                <tr><td>shelf / rack</td><td>No</td><td>A-12</td></tr>
+                <tr><td>total_copies / copies</td><td>No</td><td>5</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <form method="POST" action="{{ url_for('books.import_books_view') }}" enctype="multipart/form-data">
+        <div class="form-group">
+            <label class="form-label">Book Data File (.csv, .xlsx)</label>
+            <input class="form-input" type="file" name="file" accept=".csv,.xlsx,.xls" required>
+            <div class="form-help">Maximum file size: 16 MB. Duplicate book codes and barcodes will be skipped.</div>
+        </div>
+        <button type="submit" class="btn btn-primary">Import Books</button>
+    </form>
+</div>
+</div>
+{% endblock %}

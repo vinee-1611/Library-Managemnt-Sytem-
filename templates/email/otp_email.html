@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ subject }}</title>
+</head>
+<body style="margin:0; padding:0; font-family:'Inter', Arial, sans-serif; background:#f6f7f9; color:#1b2733;">
+    <table width="100%" bgcolor="#f6f7f9" cellpadding="0" cellspacing="0" style="min-width:100%;">
+        <tr>
+            <td align="center" style="padding:32px 16px;">
+                <table width="600" bgcolor="#ffffff" cellpadding="0" cellspacing="0" style="max-width:600px; width:100%; border-radius:12px; overflow:hidden; border:1px solid #e5e7eb;">
+                    <tr>
+                        <td bgcolor="#1a2a3a" style="padding:32px 40px;">
+                            <table width="100%" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <td style="color:#ffffff; font-size:20px; font-weight:700;">{{ app_name or 'College Library' }}</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:40px;">
+                            <table width="100%" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <td style="font-size:22px; font-weight:700; color:#1b2733; padding-bottom:8px;">{{ subject }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:14px; color:#6b7280; padding-bottom:8px;">Dear {{ full_name }},</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:14px; color:#6b7280; padding-bottom:24px;">{{ email }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:15px; line-height:1.7; color:#1b2733; padding-bottom:24px;">
+                                        Use the following one-time password (OTP) to verify your email address and complete
+                                        your student account registration. This code is valid for
+                                        <strong>{{ expiry_minutes }} minutes</strong>.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding-bottom:24px; text-align:center;">
+                                        <table align="center" cellpadding="0" cellspacing="0">
+                                            <tr>
+                                                <td style="background:#1a2a3a; border-radius:8px; padding:16px 32px; letter-spacing:8px; font-size:28px; font-weight:800; color:#ffffff;">{{ otp }}</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:13px; line-height:1.7; color:#6b7280; padding-bottom:32px;">
+                                        If you did not request this code, you can safely ignore this email.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:14px; color:#6b7280;">Regards,<br><strong>{{ app_name or 'College Library' }}</strong></td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:24px 40px; background:#f8fafc; border-top:1px solid #e5e7eb; text-align:center; font-size:12px; color:#9ca3af;">
+                            &copy; {{ current_year }} {{ app_name or 'College Library' }} · All rights reserved
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

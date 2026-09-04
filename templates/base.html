@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name or 'College Library' }}{% endblock %}</title>
+    <meta name="description" content="College Library Management System">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="{% if current_user.is_authenticated and current_user.is_admin %}app-body{% else %}public-body{% endif %}">
+    {% if current_user.is_authenticated %}
+        {% include 'admin/includes/nav.html' if current_user.is_admin else 'student/includes/nav.html' %}
+    {% endif %}
+
+    <main class="{% if current_user.is_authenticated %}app-main{% else %}public-main{% endif %}">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+        <div class="container">
+            <div class="footer-content">
+                <span>&copy; {{ current_year }} {{ app_name or 'College Library' }}. All rights reserved.</span>
+                <span class="footer-links">
+                    <a href="{{ url_for('main.about') }}">About</a>
+                    <a href="{{ url_for('main.news') }}">AI News</a>
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <span id="csrf-data" data-token="{{ csrf_token }}"></span>
+
+    {% macro csrf_field() -%}
+    <input type="hidden" name="__csrf" value="{{ csrf_token }}">
+    {%- endmacro %}
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        var CSRF_TOKEN = {{ csrf_token|tojson|safe }};
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('form[method="POST"]').forEach(function (form) {
+                if (!form.querySelector('input[name="__csrf"]')) {
+                    var input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = '__csrf';
+                    input.value = CSRF_TOKEN;
+                    form.appendChild(input);
+                }
+            });
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

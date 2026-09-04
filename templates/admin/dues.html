@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Dues - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Outstanding Dues</h1>
+        <p class="page-subtitle">All fines and their payment status.</p>
+    </div>
+    <a href="{{ url_for('librarian.dashboard') }}" class="btn btn-secondary">← Back</a>
+</div>
+
+{% if fines %}
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Student</th><th>Type</th><th>Amount</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for fine in fines %}
+        <tr>
+            <td>{{ fine.student.full_name if fine.student }}<br><span class="text-muted">{{ fine.student.student_id if fine.student }}</span></td>
+            <td>{{ fine.fine_type|title }}</td>
+            <td>₹{{ '%.2f'|format(fine.amount) }}</td>
+            <td>{{ fine.reason or '-' }}</td>
+            <td><span class="badge badge-{{ fine.payment_status }}">{{ fine.payment_status|title }}</span></td>
+            <td>
+                <form method="POST" action="{{ url_for('transactions.update_fine', fine_id=fine.id) }}" class="flex">
+                    <select class="form-select" name="status" style="max-width:120px; padding:6px 8px;">
+                        <option value="pending" {{ 'selected' if fine.payment_status == 'pending' }}>Pending</option>
+                        <option value="paid" {{ 'selected' if fine.payment_status == 'paid' }}>Paid</option>
+                        <option value="waived" {{ 'selected' if fine.payment_status == 'waived' }}>Waived</option>
+                    </select>
+                    <button class="btn btn-secondary btn-sm" type="submit">Update</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>No dues recorded</h3>
+    <p>No fines have been generated.</p>
+</div>
+{% endif %}
+{% endblock %}

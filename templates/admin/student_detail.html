@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Student Details - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ student.full_name }}</h1>
+        <p class="page-subtitle">{{ student.department }}{% if student.branch %} · {{ student.branch }}{% endif %}</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_for('students.edit', student_id=student.id) }}" class="btn btn-primary">Edit</a>
+        <a href="{{ url_for('students.index') }}" class="btn btn-secondary">← Back</a>
+    </div>
+</div>
+
+<div class="info-panel">
+    <div class="stat-grid" style="grid-template-columns: repeat(auto-fit,minmax(150px,1fr));">
+        <div class="stat-card"><div class="stat-label">Active Loans</div><div class="stat-value">{{ student.active_loan_count }}</div></div>
+        <div class="stat-card"><div class="stat-label">Overdue</div><div class="stat-value {% if student.overdue_loans %}text-danger{% endif %}">{{ student.overdue_loans|length }}</div></div>
+        <div class="stat-card"><div class="stat-label">Outstanding Dues</div><div class="stat-value money">₹{{ '%.0f'|format(student.outstanding_fines) }}</div></div>
+    </div>
+
+    <div class="block-title mt-24">Profile</div>
+    <div class="detail-row"><span class="detail-label">Student ID</span><span class="detail-value">{{ student.student_id }}</span></div>
+    <div class="detail-row"><span class="detail-label">Roll Number</span><span class="detail-value">{{ student.roll_number }}</span></div>
+    <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">{{ student.email }}</span></div>
+    {% if student.mobile %}<div class="detail-row"><span class="detail-label">Mobile</span><span class="detail-value">{{ student.mobile }}</span></div>{% endif %}
+    {% if student.year %}<div class="detail-row"><span class="detail-label">Year</span><span class="detail-value">{{ student.year }}{% if student.section %} · Section {{ student.section }}{% endif %}</span></div>{% endif %}
+    <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value"><span class="badge badge-{{ student.status }}">{{ student.status|title }}</span></span></div>
+
+    <form method="POST" action="{{ url_for('students.toggle_status', student_id=student.id) }}" class="mt-16">
+        <button class="btn {% if student.status == 'active' %}btn-danger{% else %}btn-success{% endif %} btn-sm" type="submit" data-confirm="Change status to {{ 'inactive' if student.status == 'active' else 'active' }}?">
+            {{ 'Deactivate' if student.status == 'active' else 'Activate' }} Account
+        </button>
+    </form>
+</div>
+
+<h3 class="block-title mt-32">Active Loans</h3>
+<div class="table-wrapper mb-24">
+    <table class="table">
+        <thead><tr><th>Book</th><th>Issued</th><th>Due Date</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for loan in student.active_loans %}
+        <tr>
+            <td><strong>{{ loan.book_copy.book.title }}</strong><br><span class="text-muted">{{ loan.book_copy.barcode }}</span></td>
+            <td>{{ loan.issued_at.strftime('%d-%m-%Y') }}</td>
+            <td>{{ loan.due_date.strftime('%d-%m-%Y') }}</td>
+            <td><span class="badge badge-{{ loan.status }}">{{ loan.status|title }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4"><div class="empty-state" style="border:none; padding:24px;"><h3>No active loans</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h3 class="block-title">Outstanding Fines</h3>
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Type</th><th>Amount</th><th>Reason</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for fine in student.fines if fine.payment_status == 'pending' %}
+        <tr>
+            <td>{{ fine.fine_type|title }}</td>
+            <td>₹{{ '%.2f'|format(fine.amount) }}</td>
+            <td>{{ fine.reason or '-' }}</td>
+            <td><span class="badge badge-pending">Pending</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4"><div class="empty-state" style="border:none; padding:24px;"><h3>No outstanding fines</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

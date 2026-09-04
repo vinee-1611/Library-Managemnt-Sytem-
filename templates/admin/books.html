@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Books - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Book Management</h1>
+        <p class="page-subtitle">Add, edit, import, and manage books.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_for('books.add') }}" class="btn btn-primary">Add Book</a>
+        <a href="{{ url_for('books.import_books_view') }}" class="btn btn-secondary">Import Books</a>
+    </div>
+</div>
+
+<form class="search-bar" method="GET" action="{{ url_for('books.index') }}">
+    <input class="form-input" type="text" name="q" value="{{ query }}" placeholder="Search by title, author, code, ISBN..." autocomplete="off">
+    <select class="form-select" name="status" style="max-width:180px;">
+        <option value="">All Status</option>
+        <option value="active" {{ 'selected' if status == 'active' }}>Active</option>
+        <option value="archived" {{ 'selected' if status == 'archived' }}>Archived</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+{% if books %}
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Title</th><th>Author</th><th>Code</th><th>Copies</th><th>Available</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for book in books %}
+        <tr>
+            <td><strong>{{ book.title }}</strong></td>
+            <td>{{ book.author }}</td>
+            <td><code>{{ book.book_code }}</code></td>
+            <td>{{ book.total_copies }}</td>
+            <td>{{ book.available_copies }}</td>
+            <td><span class="badge badge-{{ book.status }}">{{ book.status|title }}</span></td>
+            <td>
+                <div class="flex">
+                    <a href="{{ url_for('books.copies', book_id=book.id) }}" class="btn btn-secondary btn-sm">Copies</a>
+                    <a href="{{ url_for('books.edit', book_id=book.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                    <form method="POST" action="{{ url_for('books.toggle_status', book_id=book.id) }}" style="display:inline;">
+                        <button class="btn btn-secondary btn-sm" type="submit" data-confirm="{{ 'Archive' if book.status == 'active' else 'Restore' }} this book?">
+                            {{ 'Archive' if book.status == 'active' else 'Restore' }}
+                        </button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if pagination.pages > 1 %}
+<div class="pagination">
+    {% if pagination.has_prev %}<a href="{{ url_for('books.index', q=query, status=status, page=pagination.prev_num) }}">← Prev</a>
+    {% else %}<span class="disabled">← Prev</span>{% endif %}
+    <span class="current">{{ pagination.page }}</span>
+    {% if pagination.has_next %}<a href="{{ url_for('books.index', q=query, status=status, page=pagination.next_num) }}">Next →</a>
+    {% else %}<span class="disabled">Next →</span>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="empty-state">
+    <h3>No books found</h3>
+    <p>Try adjusting your search filters, or add a new book.</p>
+</div>
+{% endif %}
+{% endblock %}

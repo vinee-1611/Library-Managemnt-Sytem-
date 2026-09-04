@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Notifications - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Notifications</h1>
+        <p class="page-subtitle">Your notification history from the library.</p>
+    </div>
+</div>
+
+{% if notifications %}
+    <div class="info-panel">
+        {% for n in notifications %}
+        <div class="detail-row">
+            <div>
+                <div style="font-weight:600;">{{ n.subject or n.notification_type|replace('_', ' ')|title }}</div>
+                <div class="text-muted" style="font-size:13px;">{{ n.message }}</div>
+                <span class="text-muted" style="font-size:12px;">
+                    {{ n.channel|upper }} · {{ n.created_at.strftime('%d %b %Y, %H:%M') }}
+                </span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <h3>No notifications</h3>
+        <p>You don't have any notifications yet.</p>
+    </div>
+{% endif %}
+{% endblock %}

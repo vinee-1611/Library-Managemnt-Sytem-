@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Notifications - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Notification History</h1>
+        <p class="page-subtitle">All sent notifications across all channels.</p>
+    </div>
+    <a href="{{ url_for('librarian.send_notification') }}" class="btn btn-primary">Send Notification</a>
+</div>
+
+{% if notifications %}
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Student</th><th>Type</th><th>Channel</th><th>Subject</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for n in notifications %}
+        <tr>
+            <td>{{ n.student.full_name if n.student else 'N/A' }}</td>
+            <td>{{ n.notification_type|replace('_', ' ')|title }}</td>
+            <td><span class="badge badge-issued">{{ n.channel|upper }}</span></td>
+            <td>{{ n.subject or '-' }}</td>
+            <td><span class="badge badge-{% if n.status == 'sent' %}available{% elif n.status == 'failed' %}overdue{% else %}pending{% endif %}">{{ n.status|title }}</span></td>
+            <td>{{ n.created_at.strftime('%d-%m-%Y %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>No notifications sent</h3>
+    <p>No notifications have been generated yet.</p>
+</div>
+{% endif %}
+{% endblock %}

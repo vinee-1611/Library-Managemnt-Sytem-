@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Overdue Books - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Overdue Books</h1>
+        <p class="page-subtitle">Books that have passed their due date.</p>
+    </div>
+    <a href="{{ url_for('librarian.dashboard') }}" class="btn btn-secondary">← Back</a>
+</div>
+
+{% if loans %}
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Student</th><th>Book</th><th>Barcode</th><th>Due Date</th><th>Days Overdue</th><th>Fine</th></tr></thead>
+        <tbody>
+        {% for loan in loans %}
+        <tr>
+            <td>{{ loan.student.full_name if loan.student }}<br><span class="text-muted">{{ loan.student.student_id if loan.student }}</span></td>
+            <td>{{ loan.book_copy.book.title if loan.book_copy.book }}</td>
+            <td><code>{{ loan.book_copy.barcode if loan.book_copy }}</code></td>
+            <td>{{ loan.due_date.strftime('%d-%m-%Y') }}</td>
+            <td class="text-danger">{{ loan.days_overdue }}</td>
+            <td class="text-danger">₹{{ '%.2f'|format(loan.fine.amount if loan.fine else 0) }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>No overdue books</h3>
+    <p>All books are currently on time or returned.</p>
+</div>
+{% endif %}
+{% endblock %}

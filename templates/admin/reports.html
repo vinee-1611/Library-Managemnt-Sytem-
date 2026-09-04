@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Reports - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Reports</h1>
+        <p class="page-subtitle">Analytics and summaries across the library.</p>
+    </div>
+</div>
+
+<div class="tabs mb-24">
+    <button class="tab {{ 'active' if type_param == 'books' }}" onclick="location.href='{{ url_for('librarian.reports', type='books') }}'">Books</button>
+    <button class="tab {{ 'active' if type_param == 'students' }}" onclick="location.href='{{ url_for('librarian.reports', type='students') }}'">Students</button>
+    <button class="tab {{ 'active' if type_param == 'transactions' }}" onclick="location.href='{{ url_for('librarian.reports', type='transactions') }}'">Transactions</button>
+    <button class="tab {{ 'active' if type_param == 'financial' }}" onclick="location.href='{{ url_for('librarian.reports', type='financial') }}'">Financial</button>
+</div>
+
+{% if type_param == 'books' %}
+<div class="info-panel">
+    <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+        <div class="stat-card"><div class="stat-label">Total Books</div><div class="stat-value">{{ report_data.total_books }}</div></div>
+        <div class="stat-card"><div class="stat-label">Active</div><div class="stat-value positive">{{ report_data.active_books }}</div></div>
+        <div class="stat-card"><div class="stat-label">Archived</div><div class="stat-value">{{ report_data.archived }}</div></div>
+        <div class="stat-card"><div class="stat-label">Lost Copies</div><div class="stat-value">{{ report_data.lost }}</div></div>
+        <div class="stat-card"><div class="stat-label">Damaged</div><div class="stat-value">{{ report_data.damaged }}</div></div>
+    </div>
+    {% if report_data.categories %}
+    <div class="block-title mt-24">Books by Category</div>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Category</th><th>Count</th></tr></thead>
+            <tbody>
+            {% for c in report_data.categories %}
+            <tr><td>{{ c.category or 'Uncategorized' }}</td><td>{{ c.count }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+{% elif type_param == 'students' %}
+<div class="info-panel">
+    <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+        <div class="stat-card"><div class="stat-label">Total Students</div><div class="stat-value">{{ report_data.total }}</div></div>
+        <div class="stat-card"><div class="stat-label">Active</div><div class="stat-value positive">{{ report_data.active }}</div></div>
+        <div class="stat-card"><div class="stat-label">Inactive</div><div class="stat-value">{{ report_data.inactive }}</div></div>
+        <div class="stat-card"><div class="stat-label">With Overdue Books</div><div class="stat-value {% if report_data.students_overdue %}text-danger{% endif %}">{{ report_data.students_overdue }}</div></div>
+    </div>
+    {% if report_data.departments %}
+    <div class="block-title mt-24">Students by Department</div>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Department</th><th>Count</th></tr></thead>
+            <tbody>
+            {% for d in report_data.departments %}
+            <tr><td>{{ d.dept }}</td><td>{{ d.count }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+{% elif type_param == 'transactions' %}
+<div class="info-panel">
+    <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+        <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">{{ report_data.total }}</div></div>
+        <div class="stat-card"><div class="stat-label">Issued</div><div class="stat-value">{{ report_data.issued }}</div></div>
+        <div class="stat-card"><div class="stat-label">Overdue</div><div class="stat-value {% if report_data.overdue %}text-danger{% endif %}">{{ report_data.overdue }}</div></div>
+        <div class="stat-card"><div class="stat-label">Returned</div><div class="stat-value positive">{{ report_data.returned }}</div></div>
+        <div class="stat-card"><div class="stat-label">This Month Issued</div><div class="stat-value">{{ report_data.this_month_issued }}</div></div>
+        <div class="stat-card"><div class="stat-label">This Month Returned</div><div class="stat-value">{{ report_data.this_month_returned }}</div></div>
+    </div>
+</div>
+
+{% elif type_param == 'financial' %}
+<div class="info-panel">
+    <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+        <div class="stat-card"><div class="stat-label">Outstanding</div><div class="stat-value money">₹{{ '%.2f'|format(report_data.outstanding) }}</div></div>
+        <div class="stat-card"><div class="stat-label">Paid</div><div class="stat-value positive">₹{{ '%.2f'|format(report_data.paid) }}</div></div>
+        <div class="stat-card"><div class="stat-label">Waived</div><div class="stat-value">₹{{ '%.2f'|format(report_data.waived) }}</div></div>
+    </div>
+    <div class="table-wrapper mt-24">
+        <table class="table">
+            <thead><tr><th>Status</th><th>Count</th></tr></thead>
+            <tbody>
+            <tr><td>Pending</td><td>{{ report_data.pending_count }}</td></tr>
+            <tr><td>Paid</td><td>{{ report_data.paid_count }}</td></tr>
+            <tr><td>Waived</td><td>{{ report_data.waived_count }}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="mt-24">
+    <form method="POST" action="{{ url_for('librarian.export_report') }}">
+        <input type="hidden" name="type" value="{{ type_param }}">
+        <button type="submit" class="btn btn-secondary">Export CSV</button>
+    </form>
+</div>
+{% endblock %}

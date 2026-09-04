@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - {{ app_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-logo">📚 {{ app_name }}</div>
+            <div class="auth-subtitle">Sign in to continue</div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-16">
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('auth.login') }}">
+                <input type="hidden" name="__csrf" value="{{ csrf_token }}">
+                <div class="form-group">
+                    <label class="form-label" for="username">Username or Email <span class="required">*</span></label>
+                    <input class="form-input" type="text" id="username" name="username" required autofocus
+                           placeholder="Enter username or email" autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">Password <span class="required">*</span></label>
+                    <input class="form-input" type="password" id="password" name="password" required
+                           placeholder="Enter your password" autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In</button>
+            </form>
+
+            <div class="mt-24 text-muted" style="text-align:center; font-size:13px;">
+                <p>Students: Use your roll number as username and student ID as password.</p>
+                <p class="mt-8">Administrators: Use your staff account.</p>
+                <p class="mt-16">New student? <a href="{{ url_for('auth.signup') }}" style="color:var(--accent); font-weight:600;">Sign up here</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

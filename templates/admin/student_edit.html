@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Edit Student - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Student</h1>
+        <p class="page-subtitle">{{ student.full_name }}</p>
+    </div>
+    <a href="{{ url_for('students.detail', student_id=student.id) }}" class="btn btn-secondary">← Back</a>
+</div>
+
+<div class="content-page">
+<div class="info-panel">
+<form method="POST" action="{{ url_for('students.edit', student_id=student.id) }}">
+    <div class="grid" style="grid-template-columns:1fr 1fr;">
+        <div class="form-group">
+            <label class="form-label">Full Name <span class="required">*</span></label>
+            <input class="form-input" type="text" name="full_name" required value="{{ student.full_name }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Department</label>
+            <input class="form-input" type="text" name="department" value="{{ student.department }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Branch</label>
+            <input class="form-input" type="text" name="branch" value="{{ student.branch or '' }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Year</label>
+            <input class="form-input" type="text" name="year" value="{{ student.year or '' }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Section</label>
+            <input class="form-input" type="text" name="section" value="{{ student.section or '' }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-input" type="email" name="email" value="{{ student.email }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Mobile</label>
+            <input class="form-input" type="text" name="mobile" value="{{ student.mobile or '' }}">
+        </div>
+    </div>
+    <div class="flex mt-16">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+</form>
+</div>
+</div>
+{% endblock %}

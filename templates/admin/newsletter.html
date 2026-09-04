@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}AI Newsletter - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">AI Newsletter</h1>
+        <p class="page-subtitle">Manage AI news articles shown to students.</p>
+    </div>
+    <div class="page-actions">
+        <form method="POST" action="{{ url_for('librarian.newsletter') }}" style="display:inline;">
+            <input type="hidden" name="action" value="refresh">
+            <button type="submit" class="btn btn-primary">Refresh News</button>
+        </form>
+    </div>
+</div>
+
+{% if articles %}
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Title</th><th>Source</th><th>Date</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for a in articles %}
+        <tr>
+            <td style="max-width:420px;">
+                <strong>{{ a.title }}</strong><br>
+                <a href="{{ a.url }}" target="_blank" rel="noopener" class="text-muted" style="font-size:12px;">{{ a.url|truncate(60) }}</a>
+            </td>
+            <td>{{ a.source or 'AI' }}</td>
+            <td>{{ a.display_date }}</td>
+            <td>
+                {% if a.is_featured %}<span class="badge badge-available">Featured</span>{% endif %}
+                {% if not a.is_active %}<span class="badge badge-archived">Hidden</span>{% endif %}
+            </td>
+            <td>
+                <div class="flex">
+                    <form method="POST" action="{{ url_for('librarian.newsletter') }}" style="display:inline;">
+                        <input type="hidden" name="action" value="feature">
+                        <input type="hidden" name="article_id" value="{{ a.id }}">
+                        <button class="btn btn-secondary btn-sm" type="submit">{{ 'Unfeature' if a.is_featured else 'Feature' }}</button>
+                    </form>
+                    {% if a.is_active %}
+                    <form method="POST" action="{{ url_for('librarian.newsletter') }}" style="display:inline;">
+                        <input type="hidden" name="action" value="remove">
+                        <input type="hidden" name="article_id" value="{{ a.id }}">
+                        <button class="btn btn-danger btn-sm" type="submit" data-confirm="Hide this article?">Remove</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>No articles</h3>
+    <p>Click "Refresh News" to fetch the latest AI articles.</p>
+</div>
+{% endif %}
+{% endblock %}

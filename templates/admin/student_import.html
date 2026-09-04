@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Import Students - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Import Students</h1>
+        <p class="page-subtitle">Bulk import student data from CSV or Excel.</p>
+    </div>
+    <a href="{{ url_for('students.index') }}" class="btn btn-secondary">← Back</a>
+</div>
+
+<div class="content-page">
+<div class="info-panel">
+    <div class="block-title">Required Columns</div>
+    <p class="text-muted mb-16">The following columns are recognized. Only <strong>student_id</strong>, <strong>roll_number</strong>, and <strong>name</strong> are required.</p>
+    <div class="table-wrapper mb-24">
+        <table class="table">
+            <thead><tr><th>Column</th><th>Required</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td>student_id / sid</td><td><span class="badge badge-overdue">Required</span></td><td>Official student ID</td></tr>
+                <tr><td>roll_number / roll_no</td><td><span class="badge badge-overdue">Required</span></td><td>Roll number (used as login username)</td></tr>
+                <tr><td>name / full_name</td><td><span class="badge badge-overdue">Required</span></td><td>Full student name</td></tr>
+                <tr><td>email</td><td>No</td><td>Student email (for notifications)</td></tr>
+                <tr><td>mobile / phone</td><td>No</td><td>Mobile number</td></tr>
+                <tr><td>department / dept</td><td>No</td><td>Department</td></tr>
+                <tr><td>branch</td><td>No</td><td>Branch</td></tr>
+                <tr><td>year</td><td>No</td><td>Year of study</td></tr>
+                <tr><td>section</td><td>No</td><td>Section</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="info-panel" style="background:var(--bg);">
+        <div class="block-title">Login Credentials</div>
+        <p class="text-muted" style="font-size:13px;">For each imported student, the login is:<br>
+        <strong>Username:</strong> Roll Number<br>
+        <strong>Password:</strong> Student ID (initial password — student should change it, contact admin)</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('students.import_students_view') }}" enctype="multipart/form-data">
+        <div class="form-group">
+            <label class="form-label">Student Data File (.csv, .xlsx)</label>
+            <input class="form-input" type="file" name="file" accept=".csv,.xlsx,.xls" required>
+            <div class="form-help">Maximum file size: 16 MB. Duplicate records are skipped.</div>
+        </div>
+        <button type="submit" class="btn btn-primary">Import Students</button>
+    </form>
+</div>
+</div>
+{% endblock %}

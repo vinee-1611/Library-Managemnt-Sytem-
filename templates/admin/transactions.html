@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Transactions - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Transactions</h1>
+        <p class="page-subtitle">All loan and return records.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_for('transactions.issue') }}" class="btn btn-primary">Issue</a>
+        <a href="{{ url_for('transactions.return_book_view') }}" class="btn btn-secondary">Return</a>
+    </div>
+</div>
+
+<div class="stat-grid" style="grid-template-columns:repeat(3,1fr); max-width:600px;">
+    <div class="stat-card"><div class="stat-label">Issued</div><div class="stat-value">{{ counts.issued }}</div></div>
+    <div class="stat-card"><div class="stat-label">Overdue</div><div class="stat-value {% if counts.overdue %}text-danger{% endif %}">{{ counts.overdue }}</div></div>
+    <div class="stat-card"><div class="stat-label">Returned</div><div class="stat-value positive">{{ counts.returned }}</div></div>
+</div>
+
+<form class="search-bar" method="GET" action="{{ url_for('transactions.manage') }}">
+    <input class="form-input" type="text" name="q" value="{{ query }}" placeholder="Search by student name, ID, roll number..." autocomplete="off">
+    <select class="form-select" name="status" style="max-width:160px;">
+        <option value="">All Status</option>
+        <option value="issued" {{ 'selected' if status == 'issued' }}>Issued</option>
+        <option value="overdue" {{ 'selected' if status == 'overdue' }}>Overdue</option>
+        <option value="returned" {{ 'selected' if status == 'returned' }}>Returned</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+</form>
+
+{% if loans %}
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Student</th><th>Book</th><th>Barcode</th><th>Issued</th><th>Due</th><th>Returned</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for loan in loans %}
+        <tr>
+            <td>{{ loan.student.full_name if loan.student }}<br><span class="text-muted">{{ loan.student.student_id if loan.student }}</span></td>
+            <td>{{ loan.book_copy.book.title if loan.book_copy.book }}</td>
+            <td><code>{{ loan.book_copy.barcode if loan.book_copy }}</code></td>
+            <td>{{ loan.issued_at.strftime('%d-%m-%Y') }}</td>
+            <td>{{ loan.due_date.strftime('%d-%m-%Y') }}</td>
+            <td>{{ loan.returned_at.strftime('%d-%m-%Y') if loan.returned_at else '-' }}</td>
+            <td><span class="badge badge-{{ loan.status }}">{{ loan.status|title }}</span></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if pagination.pages > 1 %}
+<div class="pagination">
+    {% if pagination.has_prev %}<a href="{{ url_for('transactions.manage', q=query, status=status, page=pagination.prev_num) }}">← Prev</a>
+    {% else %}<span class="disabled">← Prev</span>{% endif %}
+    <span class="current">{{ pagination.page }}</span>
+    {% if pagination.has_next %}<a href="{{ url_for('transactions.manage', q=query, status=status, page=pagination.next_num) }}">Next →</a>
+    {% else %}<span class="disabled">Next →</span>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="empty-state">
+    <h3>No transactions found</h3>
+    <p>No loans match these criteria.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Welcome, {{ student.full_name }}</h1>
+        <p class="page-subtitle">{{ student.department }} · {{ student.roll_number }}</p>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <a href="{{ url_for('student.my_books') }}" class="stat-card">
+        <div class="stat-label">Currently Borrowed</div>
+        <div class="stat-value">{{ active_loans|length }}</div>
+    </a>
+    <a href="{{ url_for('student.my_books') }}" class="stat-card">
+        <div class="stat-label">Overdue Books</div>
+        <div class="stat-value {% if overdue_loans|length > 0 %}text-danger{% endif %}">{{ overdue_loans|length }}</div>
+    </a>
+    <a href="{{ url_for('student.my_books') }}" class="stat-card">
+        <div class="stat-label">Books Returned</div>
+        <div class="stat-value">{{ returned_loans|length }}</div>
+    </a>
+    <a href="{{ url_for('student.my_account') }}" class="stat-card">
+        <div class="stat-label">Outstanding Dues</div>
+        <div class="stat-value {% if outstanding > 0 %}text-danger{% endif %}">₹{{ '%.0f'|format(outstanding) }}</div>
+    </a>
+    <a href="{{ url_for('student.notifications') }}" class="stat-card">
+        <div class="stat-label">Notifications</div>
+        <div class="stat-value">{{ notifications|length }}</div>
+    </a>
+</div>
+
+{% if active_loans %}
+<div class="block-title">Currently Borrowed</div>
+<div class="table-wrapper mb-24">
+    <table class="table">
+        <thead>
+            <tr><th>Book</th><th>Issued</th><th>Due Date</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+            {% for loan in active_loans %}
+            <tr>
+                <td>
+                    <strong>{{ loan.book_copy.book.title }}</strong><br>
+                    <span class="text-muted">{{ loan.book_copy.book.author }}</span>
+                </td>
+                <td>{{ loan.issued_at.strftime('%d-%m-%Y') }}</td>
+                <td>{{ loan.due_date.strftime('%d-%m-%Y') }}</td>
+                <td><span class="badge badge-{{ loan.status }}">{{ loan.status|title }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% if newsletter %}
+<div class="flex-between mb-16">
+    <div class="block-title" style="margin:0;">Latest AI News</div>
+    <a href="{{ url_for('student.newsletter') }}" class="btn btn-secondary btn-sm">View All</a>
+</div>
+<div class="grid grid-cols-4 mb-24">
+    {% for article in newsletter %}
+    <a href="{{ article.url }}" target="_blank" rel="noopener" class="article-card" style="text-decoration:none; color:inherit; display:block; margin:0;">
+        <div class="article-source">{{ article.source or 'AI' }}</div>
+        <div class="article-title" style="font-size:14px;">{{ article.title[0:80] }}{% if article.title|length > 80 %}...{% endif %}</div>
+        <div class="article-meta mt-8">{{ article.display_date }}</div>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if notifications %}
+<div class="flex-between mb-16">
+    <div class="block-title" style="margin:0;">Recent Notifications</div>
+    <a href="{{ url_for('student.notifications') }}" class="btn btn-secondary btn-sm">View All</a>
+</div>
+<div class="info-panel">
+    {% for n in notifications %}
+    <div class="detail-row">
+        <div>
+            <div style="font-weight:600;">{{ n.subject }}</div>
+            <div class="text-muted" style="font-size:13px;">{{ n.message }}</div>
+        </div>
+        <span class="text-muted" style="font-size:12px; white-space:nowrap;">{{ n.created_at.strftime('%d %b %H:%M') }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

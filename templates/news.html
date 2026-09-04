@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Latest AI News - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="content-page" style="padding-top:48px;">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Latest AI News</h1>
+            <p class="page-subtitle">Daily AI updates from trusted sources.</p>
+        </div>
+    </div>
+
+    {% if articles %}
+        <div class="mt-24">
+            {% for article in articles %}
+            <div class="article-card">
+                <div class="article-source">{{ article.source or 'AI News' }} · {{ article.category or 'AI' }}</div>
+                <div class="article-title">{{ article.title }}</div>
+                {% if article.summary %}<div class="article-summary">{{ article.summary }}</div>{% endif %}
+                <div class="article-meta">
+                    <span>Published: {{ article.display_date }}</span>
+                    <a href="{{ article.url }}" target="_blank" rel="noopener" class="text-success" style="text-decoration:none; font-weight:600;">Read Article →</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>No articles yet</h3>
+            <p>The AI newsletter feed will be populated automatically. Check back shortly.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

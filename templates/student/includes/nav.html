@@ -1,0 +1,22 @@
+<nav class="navbar">
+    <div class="nav-container">
+        <a href="{{ url_for('student.dashboard') }}" class="nav-logo">
+            <span class="logo-dot"></span>{{ app_name }}
+        </a>
+        <ul class="nav-links">
+            <li><a href="{{ url_for('student.dashboard') }}" class="{{ 'active' if request.endpoint == 'student.dashboard' }}">Dashboard</a></li>
+            <li><a href="{{ url_for('student.search') }}" class="{{ 'active' if request.endpoint in ['student.search', 'student.book_detail'] }}">Search</a></li>
+            <li><a href="{{ url_for('student.my_books') }}" class="{{ 'active' if request.endpoint in ['student.my_books', 'student.request_extension'] }}">My Books</a></li>
+            <li><a href="{{ url_for('student.notifications') }}" class="{{ 'active' if request.endpoint == 'student.notifications' }}">Notifications</a></li>
+            <li><a href="{{ url_for('student.newsletter') }}" class="{{ 'active' if request.endpoint == 'student.newsletter' }}">AI News</a></li>
+            <li><a href="{{ url_for('student.my_account') }}" class="{{ 'active' if request.endpoint == 'student.my_account' }}">My Account</a></li>
+        </ul>
+        <div class="nav-user">
+            <div class="flex">
+                <div class="nav-avatar">{{ current_user.username[0]|upper }}</div>
+                <span style="font-size:13px; font-weight:500; color:var(--text);">{{ current_user.username }}</span>
+            </div>
+            <a class="nav-btn-logout" href="{{ url_for('auth.logout') }}">Logout</a>
+        </div>
+    </div>
+</nav>

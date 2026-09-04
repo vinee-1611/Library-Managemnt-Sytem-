@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}My Account - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">My Account</h1>
+        <p class="page-subtitle">Your profile, loans, returned books, overdue, and dues.</p>
+    </div>
+</div>
+
+<div class="info-panel">
+    <div class="block-title">Profile</div>
+    <div class="detail-row"><span class="detail-label">Name</span><span class="detail-value">{{ student.full_name }}</span></div>
+    <div class="detail-row"><span class="detail-label">Student ID</span><span class="detail-value">{{ student.student_id }}</span></div>
+    <div class="detail-row"><span class="detail-label">Roll Number</span><span class="detail-value">{{ student.roll_number }}</span></div>
+    <div class="detail-row"><span class="detail-label">Department</span><span class="detail-value">{{ student.department }}{% if student.branch %} · {{ student.branch }}{% endif %}</span></div>
+    {% if student.year %}<div class="detail-row"><span class="detail-label">Year</span><span class="detail-value">{{ student.year }}{% if student.section %} · Section {{ student.section }}{% endif %}</span></div>{% endif %}
+    <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">{{ student.email }}</span></div>
+    {% if student.mobile %}<div class="detail-row"><span class="detail-label">Mobile</span><span class="detail-value">{{ student.mobile }}</span></div>{% endif %}
+    <div class="detail-row"><span class="detail-label">Account Status</span><span class="detail-value"><span class="badge badge-{{ student.status }}">{{ student.status|title }}</span></span></div>
+</div>
+
+{% if overdue %}
+<h3 class="block-title">Overdue</h3>
+<div class="table-wrapper mb-24">
+    <table class="table">
+        <thead><tr><th>Book</th><th>Due Date</th><th>Days Overdue</th><th>Fine</th></tr></thead>
+        <tbody>
+        {% for loan in overdue %}
+        <tr>
+            <td><strong>{{ loan.book_copy.book.title }}</strong><br><span class="text-muted">{{ loan.book_copy.book.author }}</span></td>
+            <td>{{ loan.due_date.strftime('%d-%m-%Y') }}</td>
+            <td class="text-danger">{{ loan.days_overdue }}</td>
+            <td class="text-danger">₹{{ '%.2f'|format(loan.fine.amount if loan.fine else 0) }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% if fines %}
+<h3 class="block-title">Dues</h3>
+<div class="table-wrapper mb-24">
+    <table class="table">
+        <thead><tr><th>Type</th><th>Amount</th><th>Reason</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for fine in fines %}
+        <tr>
+            <td>{{ fine.fine_type|title }}</td>
+            <td>₹{{ '%.2f'|format(fine.amount) }}</td>
+            <td>{{ fine.reason or '-' }}</td>
+            <td>{{ fine.created_at.strftime('%d-%m-%Y') }}</td>
+            <td><span class="badge badge-{{ fine.payment_status }}">{{ fine.payment_status|title }}</span></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<div class="info-panel mb-24">
+    <div class="block-title">Need Help?</div>
+    <p class="text-muted">Need more time with a book? Contact the Library Incharge to request an extension or resolve any issues.</p>
+</div>
+
+{% if active %}
+<h3 class="block-title">Currently Borrowed</h3>
+<div class="table-wrapper mb-24">
+    <table class="table">
+        <thead><tr><th>Book</th><th>Issue Date</th><th>Due Date</th><th>Days Remaining</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for loan in active %}
+        <tr>
+            <td><strong>{{ loan.book_copy.book.title }}</strong><br><span class="text-muted">{{ loan.book_copy.book.author }}</span></td>
+            <td>{{ loan.issued_at.strftime('%d-%m-%Y') }}</td>
+            <td>{{ loan.due_date.strftime('%d-%m-%Y') }}</td>
+            <td>{% if loan.is_overdue %}<span class="text-danger">{{ loan.days_overdue }} overdue</span>{% else %}{{ loan.days_remaining }}{% endif %}</td>
+            <td><span class="badge badge-{{ loan.status }}">{{ loan.status|title }}</span></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% if returns %}
+<h3 class="block-title">Returned Books</h3>
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Book</th><th>Issue Date</th><th>Return Date</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for loan in returns %}
+        <tr>
+            <td><strong>{{ loan.book_copy.book.title }}</strong><br><span class="text-muted">{{ loan.book_copy.book.author }}</span></td>
+            <td>{{ loan.issued_at.strftime('%d-%m-%Y') }}</td>
+            <td>{{ loan.returned_at.strftime('%d-%m-%Y') if loan.returned_at else '-' }}</td>
+            <td><span class="badge badge-returned">Returned</span></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

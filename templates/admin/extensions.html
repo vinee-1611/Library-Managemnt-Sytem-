@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Extension Requests - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Extension Requests</h1>
+        <p class="page-subtitle">Student requests to extend loan deadlines.</p>
+    </div>
+    <a href="{{ url_for('librarian.dashboard') }}" class="btn btn-secondary">← Back</a>
+</div>
+
+{% if requests %}
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Student</th><th>Book</th><th>Old Due Date</th><th>New Due Date</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for req in requests %}
+        <tr>
+            <td>{{ req.requested_by_student.full_name if req.requested_by_student }}</td>
+            <td>{{ req.loan.book_copy.book.title if req.loan and req.loan.book_copy.book }}</td>
+            <td>{{ req.old_due_date.strftime('%d-%m-%Y') }}</td>
+            <td>{{ req.new_due_date.strftime('%d-%m-%Y') }}</td>
+            <td>{{ req.reason or '-' }}</td>
+            <td><span class="badge badge-{{ req.status }}">{{ req.status|title }}</span></td>
+            <td>
+                {% if req.status == 'pending' %}
+                <div class="flex">
+                    <form method="POST" action="{{ url_for('transactions.extension_respond', extension_id=req.id) }}" style="display:inline;">
+                        <input type="hidden" name="action" value="approve">
+                        <button class="btn btn-success btn-sm" type="submit">Approve</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('transactions.extension_respond', extension_id=req.id) }}" style="display:inline;">
+                        <input type="hidden" name="action" value="reject">
+                        <button class="btn btn-danger btn-sm" type="submit">Reject</button>
+                    </form>
+                </div>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>No extension requests</h3>
+    <p>There are no pending or historical extension requests.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Home - {{ library_name }}{% endblock %}
+{% block content %}
+<div class="hero">
+    <div class="container">
+        <div class="hero-label">{{ library_name }}</div>
+        <h1>Find Your Next Book</h1>
+        <p>Search our collection, check availability, and explore AI news — all in one place.</p>
+        <form class="hero-search" method="GET" action="/">
+            <input type="text" name="q" placeholder="Search books by title, author, ISBN..." value="{{ query }}" autocomplete="off">
+            <button type="submit">Search</button>
+        </form>
+    </div>
+</div>
+
+<div class="section">
+    <div class="container">
+        <h2 class="section-title">{{ 'Search Results' if query else 'Recent Books' }}</h2>
+
+        {% if books %}
+            <div class="grid">
+                {% for book in books %}
+                <a href="{{ url_for('student.book_detail', book_id=book.id) }}" class="card card-hover" style="text-decoration:none; color:inherit;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+                        <div style="font-size:15px; font-weight:700; line-height:1.3;">{{ book.title }}</div>
+                    </div>
+                    <div class="text-muted" style="font-size:13px; margin-bottom:12px;">{{ book.author }}</div>
+                    <div class="flex-between">
+                        <span class="badge {% if book.is_available %}badge-available{% else %}badge-issued{% endif %}">
+                            {{ 'Available' if book.is_available else 'Currently Issued' }}
+                        </span>
+                        <span class="text-muted" style="font-size:12px;">{{ book.total_copies }} copies</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>{{ 'No books found' if query else 'No books in catalog yet' }}</h3>
+                <p>{{ 'Try a different search term.' if query else 'The library catalog is being populated.' }}</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if newsletter %}
+<div class="section" style="padding-top:0;">
+    <div class="container">
+        <div class="flex-between mb-24">
+            <h2 class="section-title" style="margin:0;">Latest AI News</h2>
+            <a href="{{ url_for('main.news') }}" class="btn btn-secondary btn-sm">View All</a>
+        </div>
+        <div class="grid grid-cols-4">
+            {% for article in newsletter %}
+            <a href="{{ article.url }}" target="_blank" rel="noopener" class="article-card" style="text-decoration:none; color:inherit; display:block; margin:0;">
+                <div class="article-source">{{ article.source or 'AI News' }}</div>
+                <div class="article-title" style="font-size:15px;">{{ article.title }}</div>
+                <div class="article-meta mt-8">{{ article.display_date }}</div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="section" style="padding-top:0;">
+    <div class="container">
+        <div class="info-panel" style="text-align:center; padding:48px 24px;">
+            <h2 style="font-size:22px; font-weight:700; letter-spacing:-0.02em; margin-bottom:12px;">Digital Library Services</h2>
+            <p class="text-muted" style="max-width:600px; margin:0 auto 24px;">
+                Manage your library account online. Search books, track loans, view dues, and stay updated with the latest AI developments.
+            </p>
+            {% if not current_user.is_authenticated %}
+            <div class="flex" style="justify-content:center;">
+                <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Student Login</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

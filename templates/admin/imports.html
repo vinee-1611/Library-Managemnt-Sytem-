@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Import History - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Import History</h1>
+        <p class="page-subtitle">All bulk import operations.</p>
+    </div>
+    <a href="{{ url_for('librarian.dashboard') }}" class="btn btn-secondary">← Back</a>
+</div>
+
+{% if history %}
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>File</th><th>Type</th><th>Imported By</th><th>Total</th><th>Success</th><th>Failed</th><th>Date</th><th>Details</th></tr></thead>
+        <tbody>
+        {% for imp in history %}
+        <tr>
+            <td>{{ imp.file_name }}</td>
+            <td><span class="badge badge-issued">{{ imp.import_type|title }}</span></td>
+            <td>{{ imp.imported_by_user.username if imp.imported_by_user }}</td>
+            <td>{{ imp.total_rows }}</td>
+            <td class="text-success">{{ imp.successful }}</td>
+            <td class="{% if imp.failed %}text-danger{% endif %}">{{ imp.failed }}</td>
+            <td>{{ imp.date.strftime('%d-%m-%Y %H:%M') }}</td>
+            <td>
+                {% if imp.error_details %}
+                <details>
+                    <summary style="font-size:13px; cursor:pointer;">View Errors</summary>
+                    <div style="font-size:12px; color:var(--danger); max-height:200px; overflow:auto; padding:8px; background:var(--bg); border-radius:8px; margin-top:8px;">
+                        {% for err in imp.error_details|from_json %}
+                        <div>{{ err }}</div>
+                        {% endfor %}
+                    </div>
+                </details>
+                {% else %}
+                <span class="text-success">No errors</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>No imports yet</h3>
+    <p>Import books or students to see history here.</p>
+</div>
+{% endif %}
+{% endblock %}

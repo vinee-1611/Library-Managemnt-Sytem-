@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Students - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Student Management</h1>
+        <p class="page-subtitle">View, search, and manage student records.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_for('students.import_students_view') }}" class="btn btn-primary">Import Students</a>
+    </div>
+</div>
+
+<form class="search-bar" method="GET" action="{{ url_for('students.index') }}">
+    <input class="form-input" type="text" name="q" value="{{ query }}" placeholder="Search by name, ID, roll number, department, email..." autocomplete="off">
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+{% if students %}
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Student ID</th><th>Roll Number</th><th>Department</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for student in students %}
+        <tr>
+            <td><strong>{{ student.full_name }}</strong></td>
+            <td>{{ student.student_id }}</td>
+            <td>{{ student.roll_number }}</td>
+            <td>{{ student.department }}</td>
+            <td><span class="badge badge-{{ student.status }}">{{ student.status|title }}</span></td>
+            <td><a href="{{ url_for('students.detail', student_id=student.id) }}" class="btn btn-secondary btn-sm">View</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if pagination.pages > 1 %}
+<div class="pagination">
+    {% if pagination.has_prev %}<a href="{{ url_for('students.index', q=query, page=pagination.prev_num) }}">← Prev</a>
+    {% else %}<span class="disabled">← Prev</span>{% endif %}
+    <span class="current">{{ pagination.page }}</span>
+    {% if pagination.has_next %}<a href="{{ url_for('students.index', q=query, page=pagination.next_num) }}">Next →</a>
+    {% else %}<span class="disabled">Next →</span>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="empty-state">
+    <h3>No students found</h3>
+    <p>Import student data from the Administrative Department, or adjust your search.</p>
+</div>
+{% endif %}
+{% endblock %}
