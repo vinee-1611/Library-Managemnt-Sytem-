@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Add User - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Add Administrator / Librarian</h1>
+        <p class="page-subtitle">Create a new staff login account.</p>
+    </div>
+    <a href="{{ url_for('admin_users.index') }}" class="btn btn-secondary">← Back</a>
+</div>
+
+<div class="content-page">
+<div class="info-panel">
+<form method="POST" action="{{ url_for('admin_users.add') }}">
+    <div class="grid" style="grid-template-columns:1fr 1fr;">
+        <div class="form-group">
+            <label class="form-label">Full Name <span class="required">*</span></label>
+            <input class="form-input" type="text" name="full_name" required value="{{ form.get('full_name', '') }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Username <span class="required">*</span></label>
+            <input class="form-input" type="text" name="username" required value="{{ form.get('username', '') }}" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Email <span class="required">*</span></label>
+            <input class="form-input" type="email" name="email" required value="{{ form.get('email', '') }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input class="form-input" type="text" name="phone" value="{{ form.get('phone', '') }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Role <span class="required">*</span></label>
+            <select class="form-select" name="role">
+                <option value="librarian" {{ 'selected' if form.get('role', 'librarian') == 'librarian' }}>Librarian</option>
+                <option value="super_admin" {{ 'selected' if form.get('role') == 'super_admin' }}>Super Admin</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Password <span class="required">*</span></label>
+            <input class="form-input" type="text" name="password" required value="{{ form.get('password', '') }}" autocomplete="off">
+        </div>
+    </div>
+    <div class="mt-16">
+        <button type="submit" class="btn btn-primary">Create Account</button>
+    </div>
+</form>
+</div>
+</div>
+{% endblock %}

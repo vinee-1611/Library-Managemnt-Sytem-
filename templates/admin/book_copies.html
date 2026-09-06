@@ -4,7 +4,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Book Copies</h1>
-        <p class="page-subtitle">{{ book.title }} by {{ book.author }}</p>
+        <p class="page-subtitle">{{ book.title }} by {{ book.author }} · Code: <code>{{ book.book_code }}</code></p>
     </div>
     <div class="page-actions">
         <a href="{{ url_for('books.index') }}" class="btn btn-secondary">← Back</a>
@@ -15,7 +15,8 @@
     <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px,1fr));">
         <div class="stat-card"><div class="stat-label">Total Copies</div><div class="stat-value">{{ book.total_copies }}</div></div>
         <div class="stat-card"><div class="stat-label">Available</div><div class="stat-value positive">{{ book.available_copies }}</div></div>
-        <div class="stat-card"><div class="stat-label">Book Code</div><div class="stat-value" style="font-size:20px;">{{ book.book_code }}</div></div>
+        <div class="stat-card"><div class="stat-label">Issued</div><div class="stat-value">{{ book.total_copies - book.available_copies }}</div></div>
+        <div class="stat-card"><div class="stat-label">Book Status</div><div class="stat-value" style="font-size:18px;"><span class="badge badge-{{ book.status }}">{{ book.status|title }}</span></div></div>
     </div>
     <form method="POST" action="{{ url_for('books.add_copy', book_id=book.id) }}" class="mt-16 flex">
         <input class="form-input" type="number" name="count" value="1" min="1" style="max-width:120px;">
@@ -25,22 +26,84 @@
 
 <div class="table-wrapper">
     <table class="table">
-        <thead><tr><th>Barcode</th><th>Status</th><th>Shelf</th><th>Rack</th><th></th></tr></thead>
+        <thead><tr><th>Barcode</th><th>Status</th><th>Shelf / Rack</th><th>Borrower</th><th>Condition</th><th>Actions</th></tr></thead>
         <tbody>
         {% for copy in book.copies %}
+        {% set loan = copy.current_loan %}
         <tr>
             <td><code>{{ copy.barcode }}</code></td>
             <td><span class="badge badge-{{ copy.status }}">{{ copy.status|title }}</span></td>
-            <td>{{ copy.shelf_number or '-' }}</td>
-            <td>{{ copy.rack_number or '-' }}</td>
+            <td>{{ copy.shelf_number or book.shelf_number or '-' }} / {{ copy.rack_number or book.rack_number or '-' }}</td>
             <td>
-                <div class="flex">
+                {% if loan %}
+                    {{ loan.student.full_name }}<br>
+                    <span class="text-muted">{{ loan.student.roll_number }} · Due {{ loan.due_date.strftime('%d-%m-%Y') }}</span>
+                {% else %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            <td>{{ copy.condition_notes or '-' }}</td>
+            <td>
+                <div class="flex" style="gap:6px; flex-wrap:wrap;">
                     <a href="{{ url_for('books.barcode_print', copy_id=copy.id) }}" class="btn btn-secondary btn-sm">Print</a>
+                    {% if copy.status == 'available' %}
+                    <form method="POST" action="{{ url_for('books.copy_set_status', copy_id=copy.id) }}">
+                        <input type="hidden" name="status" value="damaged">
+                        <button class="btn btn-secondary btn-sm" type="submit" data-confirm="Mark copy {{ copy.barcode }} as Damaged?">Damaged</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('books.copy_set_status', copy_id=copy.id) }}">
+                        <input type="hidden" name="status" value="maintenance">
+                        <button class="btn btn-secondary btn-sm" type="submit" data-confirm="Send copy {{ copy.barcode }} to Maintenance?">Maintenance</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('books.copy_set_status', copy_id=copy.id) }}">
+                        <input type="hidden" name="status" value="lost">
+                        <button class="btn btn-danger btn-sm" type="submit" data-confirm="Mark copy {{ copy.barcode }} as Lost?">Lost</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('books.copy_set_status', copy_id=copy.id) }}">
+                        <input type="hidden" name="status" value="archived">
+                        <button class="btn btn-secondary btn-sm" type="submit" data-confirm="Archive copy {{ copy.barcode }}? Existing loans remain in history.">Archive</button>
+                    </form>
+                    {% elif copy.status != 'issued' and not loan %}
+                    <form method="POST" action="{{ url_for('books.copy_set_status', copy_id=copy.id) }}">
+                        <input type="hidden" name="status" value="available">
+                        <button class="btn btn-success btn-sm" type="submit" data-confirm="Set copy {{ copy.barcode }} back to Available?">Mark Available</button>
+                    </form>
+                    {% if copy.status == 'archived' %}
+                    <form method="POST" action="{{ url_for('books.copy_set_status', copy_id=copy.id) }}">
+                        <input type="hidden" name="status" value="available">
+                        <button class="btn btn-secondary btn-sm" type="submit">Restore</button>
+                    </form>
+                    {% endif %}
+                    {% endif %}
                 </div>
             </td>
         </tr>
         {% endfor %}
         </tbody>
     </table>
+</div>
+
+<div class="info-panel mt-24">
+    <div class="block-title">Borrowing History</div>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Student</th><th>Barcode</th><th>Issued</th><th>Due</th><th>Returned</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for copy in book.copies %}
+                {% for loan in copy.loans %}
+                <tr>
+                    <td>{{ loan.student.full_name }}</td>
+                    <td><code>{{ copy.barcode }}</code></td>
+                    <td>{{ loan.issued_at.strftime('%d-%m-%Y') }}</td>
+                    <td>{{ loan.due_date.strftime('%d-%m-%Y') }}</td>
+                    <td>{{ loan.returned_at.strftime('%d-%m-%Y') if loan.returned_at else '—' }}</td>
+                    <td><span class="badge badge-{{ loan.status }}">{{ loan.status|title }}</span></td>
+                </tr>
+                {% endfor %}
+            {% endfor %}
+            {% if not book.copies %}
+            <tr><td colspan="6"><div class="empty-state" style="border:none; padding:20px;"><h3>No loans yet</h3></div></td></tr>
+            {% endif %}
+            </tbody>
+        </table>
+    </div>
 </div>
 {% endblock %}

@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Search - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Global Search</h1>
+        <p class="page-subtitle">Search students, books, copies, and active loans across the library.</p>
+    </div>
+    <a href="{{ url_for('librarian.dashboard') }}" class="btn btn-secondary">← Back</a>
+</div>
+
+<form class="search-bar" method="GET" action="{{ url_for('librarian.search') }}">
+    <input class="form-input scanner-input" type="text" name="q" value="{{ query }}"
+           placeholder="Search by roll number, student ID, name, book code, barcode, title..." autocomplete="off" autofocus>
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+{% if query %}
+<h3 class="block-title mt-32">Students</h3>
+<div class="table-wrapper mb-24">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Student ID</th><th>Roll</th><th>Barcode</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for r in results.students %}
+        <tr>
+            <td><strong>{{ r.student.full_name }}</strong></td>
+            <td>{{ r.student.student_id }}</td>
+            <td>{{ r.student.roll_number }}</td>
+            <td><code>{{ r.student.id_card_barcode or '-' }}</code></td>
+            <td><span class="badge badge-{{ r.student.status }}">{{ r.student.status|title }}</span></td>
+            <td><a href="{{ url_for('students.detail', student_id=r.student.id) }}" class="btn btn-secondary btn-sm">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state" style="border:none; padding:20px;"><h3>No students found</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h3 class="block-title">Books</h3>
+<div class="table-wrapper mb-24">
+    <table class="table">
+        <thead><tr><th>Title</th><th>Author</th><th>Code</th><th>Copies</th><th>Available</th><th></th></tr></thead>
+        <tbody>
+        {% for book in results.books %}
+        <tr>
+            <td><strong>{{ book.title }}</strong></td>
+            <td>{{ book.author }}</td>
+            <td><code>{{ book.book_code }}</code></td>
+            <td>{{ book.total_copies }}</td>
+            <td>{{ book.available_copies }}</td>
+            <td><a href="{{ url_for('books.copies', book_id=book.id) }}" class="btn btn-secondary btn-sm">Copies</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state" style="border:none; padding:20px;"><h3>No books found</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h3 class="block-title">Physical Copies</h3>
+<div class="table-wrapper mb-24">
+    <table class="table">
+        <thead><tr><th>Barcode</th><th>Book</th><th>Status</th><th>Borrower</th></tr></thead>
+        <tbody>
+        {% for copy in results.copies %}
+        {% set loan = copy.current_loan %}
+        <tr>
+            <td><code>{{ copy.barcode }}</code></td>
+            <td>{{ copy.book.title }}</td>
+            <td><span class="badge badge-{{ copy.status }}">{{ copy.status|title }}</span></td>
+            <td>{% if loan %}· {{ loan.student.full_name }} ({{ loan.student.roll_number }}){% else %}<span class="text-muted">—</span>{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4"><div class="empty-state" style="border:none; padding:20px;"><h3>No copies found</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h3 class="block-title">Active Loans</h3>
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Student</th><th>Book</th><th>Barcode</th><th>Issued</th><th>Due</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for loan in results.loans %}
+        <tr>
+            <td>{{ loan.student.full_name }}<br><span class="text-muted">{{ loan.student.roll_number }}</span></td>
+            <td>{{ loan.book_copy.book.title }}</td>
+            <td><code>{{ loan.book_copy.barcode }}</code></td>
+            <td>{{ loan.issued_at.strftime('%d-%m-%Y') }}</td>
+            <td>{{ loan.due_date.strftime('%d-%m-%Y') }}</td>
+            <td><span class="badge badge-{{ loan.status }}">{{ loan.status|title }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state" style="border:none; padding:20px;"><h3>No active loans found</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>Type something to search</h3>
+    <p>Roll number, student ID, student name, book code, barcode, or book title.</p>
+</div>
+{% endif %}
+{% endblock %}

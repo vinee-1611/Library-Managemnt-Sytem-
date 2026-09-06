@@ -19,17 +19,23 @@ def login():
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')
+        role = request.form.get('role', '').strip()
         user = User.query.filter(
             (User.username == username) | (User.email == username)
         ).first()
 
         if not user or not user.check_password(password):
             flash('Invalid username or password.', 'error')
-            return render_template('auth/login.html')
+            return render_template('auth/login.html', form=request.form)
 
         if not user.is_active_user:
             flash('This account has been deactivated. Contact the library admin.', 'error')
-            return render_template('auth/login.html')
+            return render_template('auth/login.html', form=request.form)
+
+        if role and not _role_matches(user, role):
+            flash(f'This is a {_role_label(user.role)} account. Please use the {_role_label(user.role)} tab to sign in.',
+                  'error')
+            return render_template('auth/login.html', form=request.form)
 
         login_user(user)
         user.last_login = datetime.utcnow()
@@ -39,6 +45,22 @@ def login():
         return redirect(_home_for_user())
 
     return render_template('auth/login.html')
+
+
+def _role_label(role):
+    return {
+        'super_admin': 'Admin',
+        'librarian': 'Librarian',
+        'student': 'Student',
+    }.get(role, role)
+
+
+def _role_matches(user, role):
+    return (
+        (role == 'super_admin' and user.is_super_admin)
+        or (role == 'librarian' and user.is_librarian)
+        or (role == 'student' and user.is_student)
+    )
 
 
 def _home_for_user():

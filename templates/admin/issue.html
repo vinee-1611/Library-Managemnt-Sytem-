@@ -4,23 +4,46 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Issue Book</h1>
-        <p class="page-subtitle">Scan student ID card, then scan the book barcode.</p>
+        <p class="page-subtitle">Identify the student and book using a scanner or manual entry.</p>
     </div>
     <a href="{{ url_for('librarian.dashboard') }}" class="btn btn-secondary">← Back</a>
 </div>
 
 <div class="content-page">
 <form method="POST" action="{{ url_for('transactions.issue') }}" id="issue-form">
+    <input type="hidden" name="student_identifier" id="hidden-student-identifier" value="">
+    <input type="hidden" name="book_barcode" id="hidden-book-barcode" value="">
+
     <div class="info-panel">
-        <div class="block-title">Step 1: Scan Student ID Card</div>
-        <div class="form-group">
-            <input class="form-input scanner-input" type="text" name="student_identifier"
-                   placeholder="Scan or enter Student ID / Roll Number"
-                   onchange="lookupStudent(this.value)"
-                   value="{{ student.student_id if student else '' }}" autofocus autocomplete="off">
+        <div class="block-title">Step 1: Identify Student</div>
+        <div class="tabs">
+            <button type="button" class="tab active" onclick="switchMethod('student','barcode')">Scan ID Card</button>
+            <button type="button" class="tab" onclick="switchMethod('student','roll')">Roll Number</button>
+            <button type="button" class="tab" onclick="switchMethod('student','id')">Student ID</button>
+        </div>
+        <div class="method-panel" id="method-student-barcode">
+            <div class="form-group">
+                <input class="form-input scanner-input" type="text" id="student-scan"
+                       placeholder="Scan or enter ID Card Barcode"
+                       onchange="lookupStudent(this.value)" autofocus autocomplete="off">
+            </div>
+        </div>
+        <div class="method-panel hidden" id="method-student-roll">
+            <div class="form-group flex" style="gap:8px;">
+                <input class="form-input" type="text" id="student-roll"
+                       placeholder="Enter Roll Number (e.g. 23CSE101)" autocomplete="off">
+                <button type="button" class="btn btn-primary" onclick="lookupStudent(document.getElementById('student-roll').value)">FIND STUDENT</button>
+            </div>
+        </div>
+        <div class="method-panel hidden" id="method-student-id">
+            <div class="form-group flex" style="gap:8px;">
+                <input class="form-input" type="text" id="student-sid"
+                       placeholder="Enter Student ID (e.g. STU-00001)" autocomplete="off">
+                <button type="button" class="btn btn-primary" onclick="lookupStudent(document.getElementById('student-sid').value)">FIND STUDENT</button>
+            </div>
         </div>
         <div id="student-loading" class="hidden text-muted">Loading student...</div>
-        <div id="student-no-match" class="hidden text-danger mb-16">No student found with this ID.</div>
+        <div id="student-no-match" class="hidden text-danger mb-16">No student found with this identifier.</div>
         <div id="student-info-panel" class="{% if not student %}hidden{% endif %}">
             <div class="detail-row"><span class="detail-label">Name</span><span class="detail-value" id="stu-name">{{ student.full_name if student }}</span></div>
             <div class="detail-row"><span class="detail-label">Student ID / Roll</span><span class="detail-value" id="stu-id">{{ student.student_id ~ ' / ' ~ student.roll_number if student }}</span></div>
@@ -29,19 +52,40 @@
             <div class="detail-row"><span class="detail-label">Overdue</span><span class="detail-value" id="stu-overdue">{{ student.overdue_loans|length if student }}</span></div>
             <div class="detail-row"><span class="detail-label">Outstanding Dues</span><span class="detail-value" id="stu-dues">₹{{ '%.2f'|format(student.outstanding_fines) if student }}</span></div>
         </div>
-        <input type="hidden" id="hidden-student-id" name="student_identifier_hidden" value="">
     </div>
 
     <div class="info-panel">
-        <div class="block-title">Step 2: Scan Book Barcode</div>
-        <div class="form-group">
-            <input class="form-input scanner-input" type="text" name="book_barcode"
-                   placeholder="Scan or enter Book Barcode"
-                   onchange="lookupBook(this.value)"
-                   value="{{ book_copy.barcode if book_copy else '' }}" autocomplete="off">
+        <div class="block-title">Step 2: Identify Book</div>
+        <div class="tabs">
+            <button type="button" class="tab active" onclick="switchMethod('book','barcode')">Scan Barcode</button>
+            <button type="button" class="tab" onclick="switchMethod('book','code')">Book Code</button>
+            <button type="button" class="tab" onclick="switchMethod('book','search')">Search</button>
+        </div>
+        <div class="method-panel" id="method-book-barcode">
+            <div class="form-group">
+                <input class="form-input scanner-input" type="text" id="book-scan"
+                       placeholder="Scan or enter Book Barcode"
+                       onchange="lookupBook(this.value)" autocomplete="off">
+            </div>
+        </div>
+        <div class="method-panel hidden" id="method-book-code">
+            <div class="form-group flex" style="gap:8px;">
+                <input class="form-input" type="text" id="book-code"
+                       placeholder="Enter Book Code (e.g. PY001)" autocomplete="off">
+                <button type="button" class="btn btn-primary" onclick="lookupBookCode(document.getElementById('book-code').value)">FIND BOOK</button>
+            </div>
+            <div id="book-code-results"></div>
+        </div>
+        <div class="method-panel hidden" id="method-book-search">
+            <div class="form-group flex" style="gap:8px;">
+                <input class="form-input" type="text" id="book-search-q"
+                       placeholder="Book Title / Author (e.g. Python)" autocomplete="off">
+                <button type="button" class="btn btn-primary" onclick="searchBooks(document.getElementById('book-search-q').value)">SEARCH</button>
+            </div>
+            <div id="book-search-results"></div>
         </div>
         <div id="book-loading" class="hidden text-muted">Loading book...</div>
-        <div id="book-no-match" class="hidden text-danger mb-16">No book found for this barcode.</div>
+        <div id="book-no-match" class="hidden text-danger mb-16">No book found for this barcode or code.</div>
         <div id="book-info-panel" class="{% if not book_copy %}hidden{% endif %}">
             <div class="detail-row"><span class="detail-label">Title</span><span class="detail-value" id="bk-title">{{ book_copy.book.title if book_copy }}</span></div>
             <div class="detail-row"><span class="detail-label">Author</span><span class="detail-value" id="bk-author">{{ book_copy.book.author if book_copy }}</span></div>
@@ -51,7 +95,6 @@
             <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value"><span class="badge badge-{{ book_copy.status if book_copy }}" id="bk-status">{{ book_copy.status if book_copy }}</span></span></div>
             <div class="detail-row"><span class="detail-label">Copies</span><span class="detail-value" id="bk-copies">{{ book_copy.book.available_copies if book_copy }} / {{ book_copy.book.total_copies if book_copy }} available</span></div>
         </div>
-        <input type="hidden" id="hidden-book-barcode" name="book_barcode_hidden" value="">
     </div>
 
     <div class="info-panel">
@@ -77,9 +120,4 @@
     </div>
 </form>
 </div>
-
-<script>
-    document.getElementById('loan-period').addEventListener('change', updateDueDate);
-    updateDueDate();
-</script>
 {% endblock %}

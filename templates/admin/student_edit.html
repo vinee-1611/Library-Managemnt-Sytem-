@@ -26,6 +26,10 @@
             <input class="form-input" type="text" name="branch" value="{{ student.branch or '' }}">
         </div>
         <div class="form-group">
+            <label class="form-label">Program</label>
+            <input class="form-input" type="text" name="program" value="{{ student.program or '' }}">
+        </div>
+        <div class="form-group">
             <label class="form-label">Year</label>
             <input class="form-input" type="text" name="year" value="{{ student.year or '' }}">
         </div>
@@ -40,6 +44,14 @@
         <div class="form-group">
             <label class="form-label">Mobile</label>
             <input class="form-input" type="text" name="mobile" value="{{ student.mobile or '' }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">ID Card Barcode</label>
+            <input class="form-input" type="text" name="id_card_barcode" value="{{ student.id_card_barcode or '' }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Admission / Registration No.</label>
+            <input class="form-input" type="text" name="admission_no" value="{{ student.admission_no or '' }}">
         </div>
     </div>
     <div class="flex mt-16">

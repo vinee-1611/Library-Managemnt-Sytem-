@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}User Activity - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Activity Log</h1>
+        <p class="page-subtitle">{{ user.admin_profile.full_name if user.admin_profile else user.username }} · {{ user.role|replace('_',' ')|title }}</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_for('admin_users.index') }}" class="btn btn-secondary">← Back</a>
+    </div>
+</div>
+
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Date / Time</th><th>Action</th><th>Record</th><th>Details</th><th>IP</th></tr></thead>
+        <tbody>
+        {% for log in logs %}
+        <tr>
+            <td>{{ log.timestamp.strftime('%d-%m-%Y %H:%M') }}</td>
+            <td>{{ log.action }}</td>
+            <td>{{ log.entity_type or '-' }}</td>
+            <td>{{ log.details or '-' }}</td>
+            <td>{{ log.ip_address or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5"><div class="empty-state" style="border:none; padding:24px;"><h3>No activity recorded</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if pagination.pages > 1 %}
+<div class="pagination">
+    {% if pagination.has_prev %}<a href="{{ url_for('admin_users.activity', user_id=user.id, page=pagination.prev_num) }}">← Prev</a>
+    {% else %}<span class="disabled">← Prev</span>{% endif %}
+    <span class="current">{{ pagination.page }}</span>
+    {% if pagination.has_next %}<a href="{{ url_for('admin_users.activity', user_id=user.id, page=pagination.next_num) }}">Next →</a>
+    {% else %}<span class="disabled">Next →</span>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

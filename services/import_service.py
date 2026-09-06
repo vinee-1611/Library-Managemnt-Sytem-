@@ -94,8 +94,11 @@ def import_students(file_storage, user):
         mobile = row.get('mobile') or row.get('mobile_number') or row.get('phone')
         department = row.get('department') or row.get('dept') or ''
         branch = row.get('branch') or department
+        program = row.get('program') or row.get('course') or ''
         year = row.get('year') or ''
         section = row.get('section') or ''
+        id_card_barcode = row.get('id_card_barcode') or row.get('student_barcode') or row.get('barcode') or ''
+        admission_no = row.get('admission_no') or row.get('admission_number') or row.get('reg_no') or ''
 
         if not student_id or not roll_number or not name:
             failed += 1
@@ -122,6 +125,11 @@ def import_students(file_storage, user):
             errors.append(f'Row {idx}: Email {email} already registered')
             continue
 
+        if id_card_barcode and Student.query.filter_by(id_card_barcode=str(id_card_barcode)).first():
+            failed += 1
+            errors.append(f'Row {idx}: ID Card Barcode {id_card_barcode} already exists')
+            continue
+
         username = roll_number
         if User.query.filter_by(username=username).first():
             username = f'{username}_{student_id}'
@@ -144,10 +152,13 @@ def import_students(file_storage, user):
                 full_name=str(name),
                 department=department or 'General',
                 branch=branch,
+                program=program or None,
                 year=year,
                 section=section,
-                email=email or '',
+                email=email or f'{student_id}@placeholder.local',
                 mobile=mobile or '',
+                id_card_barcode=str(id_card_barcode) if id_card_barcode else None,
+                admission_no=str(admission_no) if admission_no else None,
                 status='active'
             )
             db.session.add(new_student)

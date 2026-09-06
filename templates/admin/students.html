@@ -7,12 +7,22 @@
         <p class="page-subtitle">View, search, and manage student records.</p>
     </div>
     <div class="page-actions">
-        <a href="{{ url_for('students.import_students_view') }}" class="btn btn-primary">Import Students</a>
+        <a href="{{ url_for('students.add') }}" class="btn btn-primary">Add Student</a>
+        <a href="{{ url_for('students.import_students_view') }}" class="btn btn-secondary">Import</a>
+        <a href="{{ url_for('students.export') }}" class="btn btn-secondary">Export</a>
     </div>
 </div>
 
+<div class="filter-tabs">
+    <a href="{{ url_for('students.index') }}" class="filter-tab {{ 'active' if not status_filter }}">All ({{ counts.active + counts.inactive + counts.archived }})</a>
+    <a href="{{ url_for('students.index', status='active') }}" class="filter-tab {{ 'active' if status_filter == 'active' }}">Active ({{ counts.active }})</a>
+    <a href="{{ url_for('students.index', status='inactive') }}" class="filter-tab {{ 'active' if status_filter == 'inactive' }}">Inactive ({{ counts.inactive }})</a>
+    <a href="{{ url_for('students.index', status='archived') }}" class="filter-tab {{ 'active' if status_filter == 'archived' }}">Archived ({{ counts.archived }})</a>
+</div>
+
 <form class="search-bar" method="GET" action="{{ url_for('students.index') }}">
-    <input class="form-input" type="text" name="q" value="{{ query }}" placeholder="Search by name, ID, roll number, department, email..." autocomplete="off">
+    <input class="form-input" type="text" name="q" value="{{ query }}" placeholder="Search by name, ID, roll number, barcode, department, email..." autocomplete="off">
+    {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
     <button type="submit" class="btn btn-primary">Search</button>
 </form>
 

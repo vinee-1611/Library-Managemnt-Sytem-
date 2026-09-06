@@ -23,27 +23,130 @@
                 {% endif %}
             {% endwith %}
 
-            <form method="POST" action="{{ url_for('auth.login') }}">
-                <input type="hidden" name="__csrf" value="{{ csrf_token }}">
-                <div class="form-group">
-                    <label class="form-label" for="username">Username or Email <span class="required">*</span></label>
-                    <input class="form-input" type="text" id="username" name="username" required autofocus
-                           placeholder="Enter username or email" autocomplete="username">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="password">Password <span class="required">*</span></label>
-                    <input class="form-input" type="password" id="password" name="password" required
-                           placeholder="Enter your password" autocomplete="current-password">
-                </div>
-                <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In</button>
-            </form>
+            {% set active_role = 'super_admin' %}
+            {% if form and form.get('role') %}{% set active_role = form.get('role') %}{% endif %}
 
-            <div class="mt-24 text-muted" style="text-align:center; font-size:13px;">
-                <p>Students: Use your roll number as username and student ID as password.</p>
-                <p class="mt-8">Administrators: Use your staff account.</p>
-                <p class="mt-16">New student? <a href="{{ url_for('auth.signup') }}" style="color:var(--accent); font-weight:600;">Sign up here</a></p>
+            <div class="auth-tabs" role="tablist">
+                <button type="button" class="auth-tab {{ 'active' if active_role == 'super_admin' }}"
+                        data-role="super_admin">Admin</button>
+                <button type="button" class="auth-tab {{ 'active' if active_role == 'librarian' }}"
+                        data-role="librarian">Librarian</button>
+                <button type="button" class="auth-tab {{ 'active' if active_role == 'student' }}"
+                        data-role="student">Student</button>
+            </div>
+
+            <div class="auth-panel {{ 'active' if active_role == 'super_admin' }}" id="panel-super_admin">
+                <p class="role-desc">Admin account: add &amp; manage books, students and library staff, oversee issues, returns, settings and reports.</p>
+                <form method="POST" action="{{ url_for('auth.login') }}">
+                    <input type="hidden" name="__csrf" value="{{ csrf_token }}">
+                    <input type="hidden" name="role" value="super_admin">
+                    <div class="form-group">
+                        <label class="form-label" for="username-admin">Username or Email <span class="required">*</span></label>
+                        <input class="form-input" type="text" id="username-admin" name="username" required autofocus
+                               value="{{ form.username if form else '' }}"
+                               placeholder="Enter username or email" autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="password-admin">Password <span class="required">*</span></label>
+                        <input class="form-input" type="password" id="password-admin" name="password" required
+                               placeholder="Enter your password" autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In as Admin</button>
+                </form>
+                <div class="demo-creds">
+                    <span class="demo-creds-label">Demo Admin:</span>
+                    <span class="demo-creds-row">
+                        <code>admin</code> / <code>admin123</code>
+                        <button type="button" class="btn btn-sm"
+                                data-fill-username="admin" data-fill-password="admin123">Use demo</button>
+                    </span>
+                </div>
+            </div>
+
+            <div class="auth-panel {{ 'active' if active_role == 'librarian' }}" id="panel-librarian">
+                <p class="role-desc">Librarian account: view the catalogue, see books issued to students and the due dates, and issue &amp; return books by barcode or manual entry.</p>
+                <form method="POST" action="{{ url_for('auth.login') }}">
+                    <input type="hidden" name="__csrf" value="{{ csrf_token }}">
+                    <input type="hidden" name="role" value="librarian">
+                    <div class="form-group">
+                        <label class="form-label" for="username-lib">Username or Email <span class="required">*</span></label>
+                        <input class="form-input" type="text" id="username-lib" name="username" required
+                               value="{{ form.username if form else '' }}"
+                               placeholder="Enter username or email" autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="password-lib">Password <span class="required">*</span></label>
+                        <input class="form-input" type="password" id="password-lib" name="password" required
+                               placeholder="Enter your password" autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In as Librarian</button>
+                </form>
+                <div class="demo-creds">
+                    <span class="demo-creds-label">Demo Librarian:</span>
+                    <span class="demo-creds-row">
+                        <code>librarian</code> / <code>library123</code>
+                        <button type="button" class="btn btn-sm"
+                                data-fill-username="librarian" data-fill-password="library123">Use demo</button>
+                    </span>
+                </div>
+            </div>
+
+            <div class="auth-panel {{ 'active' if active_role == 'student' }}" id="panel-student">
+                <p class="role-desc">Student account: view your books, due dates and issue history.</p>
+                <form method="POST" action="{{ url_for('auth.login') }}">
+                    <input type="hidden" name="__csrf" value="{{ csrf_token }}">
+                    <input type="hidden" name="role" value="student">
+                    <div class="form-group">
+                        <label class="form-label" for="username-stu">Roll Number <span class="required">*</span></label>
+                        <input class="form-input" type="text" id="username-stu" name="username" required
+                               value="{{ form.username if form else '' }}"
+                               placeholder="e.g. RN001" autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="password-stu">Student ID (Password) <span class="required">*</span></label>
+                        <input class="form-input" type="password" id="password-stu" name="password" required
+                               placeholder="e.g. STU001" autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In as Student</button>
+                </form>
+                <div class="demo-creds">
+                    <span class="demo-creds-label">Demo Student:</span>
+                    <span class="demo-creds-row">
+                        <code>RN001</code> / <code>STU001</code>
+                        <button type="button" class="btn btn-sm"
+                                data-fill-username="RN001" data-fill-password="STU001">Use demo</button>
+                    </span>
+                </div>
+                <p class="mt-16 text-muted" style="text-align:center; font-size:13px;">
+                    New student? <a href="{{ url_for('auth.signup') }}" style="color:var(--accent); font-weight:600;">Sign up here</a>
+                </p>
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            var tabs = document.querySelectorAll('.auth-tab');
+            var panels = document.querySelectorAll('.auth-panel');
+            function show(role) {
+                tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.role === role); });
+                panels.forEach(function (p) { p.classList.toggle('active', p.id === 'panel-' + role); });
+            }
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function () {
+                    show(tab.dataset.role);
+                    var input = document.querySelector('#panel-' + tab.dataset.role + ' input[name=username]');
+                    if (input) input.focus();
+                });
+            });
+            document.querySelectorAll('[data-fill-username]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var panel = btn.closest('.auth-panel');
+                    panel.querySelector('input[name=username]').value = btn.dataset.fillUsername;
+                    panel.querySelector('input[name=password]').value = btn.dataset.fillPassword;
+                });
+            });
+        })();
+    </script>
 </body>
 </html>

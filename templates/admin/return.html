@@ -4,7 +4,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Return Book</h1>
-        <p class="page-subtitle">Scan the book barcode to process a return.</p>
+        <p class="page-subtitle">Scan the book barcode or enter the book code to process a return.</p>
     </div>
     <a href="{{ url_for('librarian.dashboard') }}" class="btn btn-secondary">← Back</a>
 </div>
@@ -12,10 +12,10 @@
 <div class="content-page">
 <form method="POST" action="{{ url_for('transactions.return_book_view') }}" id="return-form">
     <div class="info-panel">
-        <div class="block-title">Scan Book Barcode</div>
+        <div class="block-title">Scan Barcode or Enter Book Code</div>
         <div class="form-group">
             <input class="form-input scanner-input" type="text" name="book_barcode"
-                   placeholder="Scan or enter Book Barcode"
+                   placeholder="Scan Barcode or enter Book Code"
                    value="{{ book_copy.barcode if book_copy else '' }}"
                    autocomplete="off" autofocus>
         </div>

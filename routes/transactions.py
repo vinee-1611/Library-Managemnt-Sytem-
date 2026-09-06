@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for, jsonify
 from flask_login import login_required, current_user
 from models import db
-from models.book import BookCopy
+from models.book import Book, BookCopy
 from models.student import Student
 from models.loan import Loan, ExtensionRequest
 from models.fine import Fine
@@ -21,6 +21,31 @@ def _get_setting_int(key, default):
     return int(SystemSetting.get(key, default))
 
 
+def _find_student(identifier):
+    if not identifier:
+        return None
+    return (Student.query.filter_by(student_id=identifier).first()
+            or Student.query.filter_by(roll_number=identifier).first()
+            or Student.query.filter_by(id_card_barcode=identifier).first())
+
+
+def _resolve_book_copy(barcode_or_code):
+    """Resolve a physical copy by barcode, or by book code (any available copy)."""
+    if not barcode_or_code:
+        return None
+    copy = BookCopy.query.filter_by(barcode=barcode_or_code).first()
+    if copy:
+        return copy
+    book = Book.query.filter_by(book_code=barcode_or_code).first()
+    if book:
+        available = next((c for c in book.copies
+                          if c.status == 'available' and not c.current_loan), None)
+        if available:
+            return available
+        return book.copies[0] if book.copies else None
+    return None
+
+
 @transactions_bp.route('/issue', methods=['GET', 'POST'])
 @login_required
 @admin_required
@@ -33,23 +58,18 @@ def issue():
     if request.method == 'POST':
         student_id_or_barcode = request.form.get('student_identifier', '').strip()
         book_barcode = request.form.get('book_barcode', '').strip()
-        due_date_str = request.form.get('due_date', '')
 
-        student = None
-        if student_id_or_barcode:
-            student = (Student.query.filter_by(student_id=student_id_or_barcode).first()
-                       or Student.query.filter_by(roll_number=student_id_or_barcode).first())
-            if not student:
-                flash('Student not found. Check the ID or barcode.', 'error')
+        student = _find_student(student_id_or_barcode)
+        if student_id_or_barcode and not student:
+            flash('Student not found. Check the ID, roll number, or barcode.', 'error')
 
-        book_copy = None
-        if book_barcode:
-            book_copy = BookCopy.query.filter_by(barcode=book_barcode).first()
-            if not book_copy:
-                flash('Book not found for this barcode.', 'error')
+        book_copy = _resolve_book_copy(book_barcode)
+        if book_barcode and not book_copy:
+            flash('Book not found for this barcode or book code.', 'error')
 
         if student and book_copy:
             due_date = None
+            due_date_str = request.form.get('due_date', '')
             if due_date_str:
                 try:
                     due_date = datetime.strptime(due_date_str, '%Y-%m-%d')
@@ -154,7 +174,14 @@ def return_book_view():
         barcode = request.form.get('book_barcode', '').strip()
         book_copy = BookCopy.query.filter_by(barcode=barcode).first()
         if not book_copy:
-            flash('Book not found for this barcode.', 'error')
+            book = Book.query.filter_by(book_code=barcode).first()
+            if book:
+                for c in book.copies:
+                    if c.current_loan:
+                        book_copy = c
+                        break
+        if not book_copy:
+            flash('Book not found for this barcode or code.', 'error')
         else:
             loan = Loan.query.filter_by(
                 book_copy_id=book_copy.id, status='issued'
@@ -367,8 +394,7 @@ def api_student_lookup():
     identifier = request.args.get('id', '').strip()
     if not identifier:
         return jsonify({'found': False})
-    student = (Student.query.filter_by(student_id=identifier).first()
-               or Student.query.filter_by(roll_number=identifier).first())
+    student = _find_student(identifier)
     if not student:
         return jsonify({'found': False})
     return jsonify({
@@ -377,6 +403,7 @@ def api_student_lookup():
         'student_id': student.student_id,
         'name': student.full_name,
         'roll': student.roll_number,
+        'barcode': student.id_card_barcode or '',
         'department': student.department,
         'year': student.year,
         'section': student.section,
@@ -415,3 +442,66 @@ def api_book_lookup():
         'available_copies': book.available_copies,
         'total_copies': book.total_copies
     })
+
+
+@transactions_bp.route('/api/book-code-lookup')
+@login_required
+@admin_required
+def api_book_code_lookup():
+    code = request.args.get('code', '').strip()
+    if not code:
+        return jsonify({'found': False})
+    book = Book.query.filter_by(book_code=code).first()
+    if not book:
+        return jsonify({'found': False})
+    copies = []
+    for c in book.copies:
+        copies.append({
+            'copy_id': c.id,
+            'barcode': c.barcode,
+            'status': c.status,
+            'shelf': c.shelf_number or book.shelf_number,
+            'rack': c.rack_number or book.rack_number
+        })
+    return jsonify({
+        'found': True,
+        'book_id': book.id,
+        'title': book.title,
+        'author': book.author,
+        'book_code': book.book_code,
+        'available_copies': book.available_copies,
+        'total_copies': book.total_copies,
+        'copies': copies
+    })
+
+
+@transactions_bp.route('/api/book-search')
+@login_required
+@admin_required
+def api_book_search():
+    q = request.args.get('q', '').strip()
+    if not q:
+        return jsonify({'books': []})
+    search = f'%{q}%'
+    books = (Book.query.filter(db.or_(
+        Book.title.ilike(search),
+        Book.author.ilike(search),
+        Book.book_code.ilike(search),
+        Book.isbn.ilike(search)
+    )).order_by(Book.title).limit(15).all())
+    results = []
+    for book in books:
+        results.append({
+            'book_id': book.id,
+            'title': book.title,
+            'author': book.author,
+            'book_code': book.book_code,
+            'available_copies': book.available_copies,
+            'total_copies': book.total_copies,
+            'copies': [{
+                'copy_id': c.id,
+                'barcode': c.barcode,
+                'status': c.status
+            } for c in book.copies]
+        })
+    return jsonify({'books': results})

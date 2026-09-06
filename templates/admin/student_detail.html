@@ -24,13 +24,32 @@
     <div class="detail-row"><span class="detail-label">Roll Number</span><span class="detail-value">{{ student.roll_number }}</span></div>
     <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">{{ student.email }}</span></div>
     {% if student.mobile %}<div class="detail-row"><span class="detail-label">Mobile</span><span class="detail-value">{{ student.mobile }}</span></div>{% endif %}
+    {% if student.id_card_barcode %}<div class="detail-row"><span class="detail-label">ID Card Barcode</span><span class="detail-value"><code>{{ student.id_card_barcode }}</code></span></div>{% endif %}
+    {% if student.admission_no %}<div class="detail-row"><span class="detail-label">Admission No.</span><span class="detail-value">{{ student.admission_no }}</span></div>{% endif %}
+    {% if student.program %}<div class="detail-row"><span class="detail-label">Program</span><span class="detail-value">{{ student.program }}</span></div>{% endif %}
     {% if student.year %}<div class="detail-row"><span class="detail-label">Year</span><span class="detail-value">{{ student.year }}{% if student.section %} · Section {{ student.section }}{% endif %}</span></div>{% endif %}
     <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value"><span class="badge badge-{{ student.status }}">{{ student.status|title }}</span></span></div>
 
-    <form method="POST" action="{{ url_for('students.toggle_status', student_id=student.id) }}" class="mt-16">
-        <button class="btn {% if student.status == 'active' %}btn-danger{% else %}btn-success{% endif %} btn-sm" type="submit" data-confirm="Change status to {{ 'inactive' if student.status == 'active' else 'active' }}?">
-            {{ 'Deactivate' if student.status == 'active' else 'Activate' }} Account
-        </button>
+    <div class="flex mt-16" style="gap:12px; flex-wrap:wrap;">
+        <form method="POST" action="{{ url_for('students.toggle_status', student_id=student.id) }}">
+            <button class="btn {% if student.status == 'active' %}btn-danger{% else %}btn-success{% endif %} btn-sm" type="submit" data-confirm="Change status to {{ 'inactive' if student.status == 'active' else 'active' }}?">
+                {{ 'Deactivate' if student.status == 'active' else 'Activate' }} Account
+            </button>
+        </form>
+        {% if student.status != 'archived' %}
+        <form method="POST" action="{{ url_for('students.archive', student_id=student.id) }}">
+            <button class="btn btn-secondary btn-sm" type="submit" data-confirm="Are you sure you want to archive this student? Their history will be preserved.">Archive</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="info-panel mt-24">
+    <div class="block-title">Account Access</div>
+    <p class="text-muted" style="font-size:13px;">Login username: <code>{{ student.user.username }}</code></p>
+    <form method="POST" action="{{ url_for('students.reset_password', student_id=student.id) }}" class="flex mt-16">
+        <input class="form-input" type="text" name="new_password" placeholder="New password (min 4 characters)" style="max-width:280px;" autocomplete="off">
+        <button class="btn btn-primary btn-sm" type="submit" data-confirm="Reset this student's login password?">Reset Password</button>
     </form>
 </div>
 
@@ -53,8 +72,8 @@
     </table>
 </div>
 
-<h3 class="block-title">Outstanding Fines</h3>
-<div class="table-wrapper">
+<h3 class="block-title mt-32">Outstanding Fines</h3>
+<div class="table-wrapper mb-24">
     <table class="table">
         <thead><tr><th>Type</th><th>Amount</th><th>Reason</th><th>Status</th></tr></thead>
         <tbody>
@@ -67,6 +86,45 @@
         </tr>
         {% else %}
         <tr><td colspan="4"><div class="empty-state" style="border:none; padding:24px;"><h3>No outstanding fines</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h3 class="block-title mt-32">Borrowing History</h3>
+<div class="table-wrapper mb-24">
+    <table class="table">
+        <thead><tr><th>Book</th><th>Issued</th><th>Due Date</th><th>Returned</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for loan in student.loans|sort(attribute='issued_at', reverse=true) %}
+        <tr>
+            <td><strong>{{ loan.book_copy.book.title }}</strong><br><span class="text-muted">{{ loan.book_copy.barcode }}</span></td>
+            <td>{{ loan.issued_at.strftime('%d-%m-%Y') }}</td>
+            <td>{{ loan.due_date.strftime('%d-%m-%Y') }}</td>
+            <td>{{ loan.returned_at.strftime('%d-%m-%Y') if loan.returned_at else '—' }}</td>
+            <td><span class="badge badge-{{ loan.status }}">{{ loan.status|title }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5"><div class="empty-state" style="border:none; padding:24px;"><h3>No transactions yet</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h3 class="block-title">Other Fines</h3>
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Type</th><th>Amount</th><th>Reason</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for fine in student.fines if fine.payment_status != 'pending' %}
+        <tr>
+            <td>{{ fine.fine_type|title }}</td>
+            <td>₹{{ '%.2f'|format(fine.amount) }}</td>
+            <td>{{ fine.reason or '-' }}</td>
+            <td><span class="badge badge-{{ fine.payment_status }}">{{ fine.payment_status|title }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4"><div class="empty-state" style="border:none; padding:24px;"><h3>No other fines</h3></div></td></tr>
         {% endfor %}
         </tbody>
     </table>

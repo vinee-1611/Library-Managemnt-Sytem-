@@ -212,6 +212,230 @@ class NewsLetterTests(BaseCase):
         self.assertEqual(r.status_code, 200)
 
 
+class ManualStudentAddTests(BaseCase):
+    def test_admin_adds_student_manually(self):
+        login(self.client, 'admin', 'admin123')
+        csrf = extract_csrf(self.client.get('/admin/students/add').data)
+        r = self.client.post('/admin/students/add', data={
+            'student_id': 'STU101', 'roll_number': '23CSE101', 'full_name': 'New Student',
+            'department': 'Computer Science', 'branch': 'CSE', 'year': '3', 'section': 'A',
+            'email': 'new@college.edu', 'mobile': '9876500000',
+            'id_card_barcode': 'STU23CSE101', 'account_status': 'active',
+            '__csrf': csrf,
+        }, follow_redirects=True)
+        self.assertIn(b'Student added successfully', r.data)
+        with self.app.app_context():
+            s = Student.query.filter_by(roll_number='23CSE101').first()
+            self.assertIsNotNone(s)
+            self.assertEqual(s.id_card_barcode, 'STU23CSE101')
+            self.assertEqual(User.query.filter_by(username='23CSE101').count(), 1)
+
+    def test_duplicate_roll_number_rejected(self):
+        login(self.client, 'admin', 'admin123')
+        csrf = extract_csrf(self.client.get('/admin/students/add').data)
+        r = self.client.post('/admin/students/add', data={
+            'student_id': 'STU102', 'roll_number': 'RN001', 'full_name': 'Dup Student',
+            'department': 'CSE', '__csrf': csrf,
+        }, follow_redirects=True)
+        self.assertIn(b'already exists', r.data)
+        with self.app.app_context():
+            self.assertIsNone(Student.query.filter_by(student_id='STU102').first())
+
+    def test_student_lookup_by_barcode_api(self):
+        login(self.client, 'admin', 'admin123')
+        with self.app.app_context():
+            s = Student.query.first()
+            s.id_card_barcode = 'BARC-STU-001'
+            db.session.commit()
+        r = self.client.get('/admin/api/student-lookup?id=BARC-STU-001')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()['found'], True)
+
+    def test_student_lookup_by_roll_api(self):
+        login(self.client, 'admin', 'admin123')
+        r = self.client.get('/admin/api/student-lookup?id=RN001')
+        self.assertEqual(r.get_json()['found'], True)
+
+    def test_reset_student_password(self):
+        login(self.client, 'admin', 'admin123')
+        with self.app.app_context():
+            s = Student.query.first()
+        csrf = extract_csrf(self.client.get(f'/admin/students/{s.id}').data)
+        r = self.client.post(f'/admin/students/{s.id}/reset-password',
+                             data={'new_password': 'newpass123', '__csrf': csrf},
+                             follow_redirects=True)
+        self.assertIn(b'Password reset', r.data)
+        with self.app.app_context():
+            user = User.query.get(s.user_id)
+            self.assertTrue(user.check_password('newpass123'))
+
+
+class ManualBookAddTests(BaseCase):
+    def test_add_book_with_barcode_prefix(self):
+        login(self.client, 'admin', 'admin123')
+        csrf = extract_csrf(self.client.get('/admin/books/add').data)
+        r = self.client.post('/admin/books/add', data={
+            'title': 'Python Programming', 'author': 'Example Author',
+            'book_code': 'PY-001', 'isbn': '9781449355739',
+            'barcode_prefix': 'PY001', 'total_copies': '2',
+            '__csrf': csrf,
+        }, follow_redirects=True)
+        self.assertIn(b'Book added successfully', r.data)
+        with self.app.app_context():
+            b = Book.query.filter_by(book_code='PY-001').first()
+            self.assertIsNotNone(b)
+            self.assertEqual(len(b.copies), 2)
+            barcodes = sorted(c.barcode for c in b.copies)
+            self.assertEqual(barcodes, ['PY001-0001', 'PY001-0002'])
+
+    def test_duplicate_book_code_rejected(self):
+        login(self.client, 'admin', 'admin123')
+        csrf = extract_csrf(self.client.get('/admin/books/add').data)
+        r = self.client.post('/admin/books/add', data={
+            'title': 'Duplicate Code', 'author': 'A', 'book_code': 'PY001',
+            'total_copies': '1', '__csrf': csrf,
+        }, follow_redirects=True)
+        self.assertIn(b'already exists', r.data)
+
+    def test_duplicate_barcode_rejected(self):
+        login(self.client, 'admin', 'admin123')
+        csrf = extract_csrf(self.client.get('/admin/books/add').data)
+        r = self.client.post('/admin/books/add', data={
+            'title': 'New Book', 'author': 'B', 'book_code': 'NEW1',
+            'barcode_prefix': 'BOOK-PY001', 'total_copies': '1',
+            '__csrf': csrf,
+        }, follow_redirects=True)
+        self.assertIn(b'already exists', r.data)
+
+
+class LookupApiTests(BaseCase):
+    def test_book_code_lookup_api(self):
+        login(self.client, 'admin', 'admin123')
+        r = self.client.get('/admin/api/book-code-lookup?code=PY001')
+        data = r.get_json()
+        self.assertEqual(data['found'], True)
+        self.assertEqual(len(data['copies']), 2)
+
+    def test_book_search_api(self):
+        login(self.client, 'admin', 'admin123')
+        r = self.client.get('/admin/api/book-search?q=python')
+        data = r.get_json()
+        self.assertTrue(any(b['book_code'] == 'PY001' for b in data['books']))
+
+
+class IssueByBookCodeTests(BaseCase):
+    def test_issue_via_book_code(self):
+        login(self.client, 'admin', 'admin123')
+        csrf = extract_csrf(self.client.get('/admin/issue').data)
+        r = self.client.post('/admin/issue', data={
+            'student_identifier': 'RN001',
+            'book_barcode': 'PY001',
+            'due_date': '2026-09-20',
+            '__csrf': csrf,
+        }, follow_redirects=True)
+        self.assertIn(b'issued successfully', r.data)
+        with self.app.app_context():
+            self.assertEqual(Loan.query.count(), 1)
+
+    def test_return_via_book_code(self):
+        login(self.client, 'admin', 'admin123')
+        with self.app.app_context():
+            copy = BookCopy.query.first()
+            student = Student.query.first()
+        csrf = extract_csrf(self.client.get('/admin/issue').data)
+        self.client.post('/admin/issue', data={
+            'student_identifier': student.student_id,
+            'book_barcode': copy.barcode, 'due_date': '2026-09-20', '__csrf': csrf,
+        })
+        csrf = extract_csrf(self.client.get('/admin/return').data)
+        r = self.client.post('/admin/return', data={'book_barcode': 'PY001', '__csrf': csrf},
+                             follow_redirects=True)
+        self.assertIn(b'Loan Information', r.data)
+
+
+class CopyStatusTests(BaseCase):
+    def test_mark_copy_damaged_updates_available_count(self):
+        login(self.client, 'admin', 'admin123')
+        with self.app.app_context():
+            copy = BookCopy.query.filter_by(status='available').first()
+        csrf = extract_csrf(self.client.get(f'/admin/books/{copy.book_id}/copies').data)
+        r = self.client.post(f'/admin/books/copies/{copy.id}/set-status',
+                             data={'status': 'damaged', '__csrf': csrf},
+                             follow_redirects=True)
+        self.assertIn(b'status set to damaged', r.data)
+        with self.app.app_context():
+            self.assertEqual(BookCopy.query.get(copy.id).status, 'damaged')
+            self.assertEqual(Book.query.get(copy.book_id).available_copies, 1)
+
+    def test_restore_copy_to_available_increments(self):
+        login(self.client, 'admin', 'admin123')
+        with self.app.app_context():
+            copy = BookCopy.query.filter_by(status='available').first()
+        csrf = extract_csrf(self.client.get(f'/admin/books/{copy.book_id}/copies').data)
+        self.client.post(f'/admin/books/copies/{copy.id}/set-status',
+                         data={'status': 'lost', '__csrf': csrf})
+        r = self.client.post(f'/admin/books/copies/{copy.id}/set-status',
+                             data={'status': 'available', '__csrf': csrf},
+                             follow_redirects=True)
+        self.assertIn(b'status set to available', r.data)
+        with self.app.app_context():
+            self.assertEqual(Book.query.get(copy.book_id).available_copies, 2)
+
+
+class GlobalSearchTests(BaseCase):
+    def test_global_search_finds_student_and_copy(self):
+        login(self.client, 'admin', 'admin123')
+        r = self.client.get('/admin/search?q=RN001')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b'Demo Student', r.data)
+        r2 = self.client.get('/admin/search?q=BOOK-PY001')
+        self.assertEqual(r2.status_code, 200)
+
+
+class AdminUserManagementTests(BaseCase):
+    def test_super_admin_adds_librarian(self):
+        login(self.client, 'admin', 'admin123')
+        csrf = extract_csrf(self.client.get('/admin/users/add').data)
+        r = self.client.post('/admin/users/add', data={
+            'full_name': 'New Librarian', 'username': 'lib2',
+            'email': 'lib2@test.edu', 'role': 'librarian', 'password': 'pass1234',
+            '__csrf': csrf,
+        }, follow_redirects=True)
+        self.assertIn(b'Librarian account created', r.data)
+        with self.app.app_context():
+            self.assertEqual(User.query.filter_by(username='lib2').count(), 1)
+
+    def test_librarian_cannot_access_user_management(self):
+        login(self.client, 'librarian', 'library123')
+        self.assertEqual(self.client.get('/admin/users/').status_code, 403)
+
+    def test_deactivate_user(self):
+        login(self.client, 'admin', 'admin123')
+        with self.app.app_context():
+            lib = User.query.filter_by(username='librarian').first()
+        csrf = extract_csrf(self.client.get('/admin/users/').data)
+        r = self.client.post(f'/admin/users/{lib.id}/toggle',
+                             data={'__csrf': csrf}, follow_redirects=True)
+        self.assertIn(b'deactivated', r.data)
+        with self.app.app_context():
+            self.assertFalse(User.query.get(lib.id).is_active_user)
+
+
+class StudentExportTests(BaseCase):
+    def test_student_export_csv(self):
+        login(self.client, 'admin', 'admin123')
+        r = self.client.get('/admin/students/export')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b'Student ID', r.data)
+        self.assertIn(b'RN001', r.data)
+
+    def test_book_export_csv(self):
+        login(self.client, 'admin', 'admin123')
+        r = self.client.get('/admin/books/export')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b'PY001', r.data)
+
+
 class SignupTests(BaseCase):
     """Student self-registration with mandatory email OTP verification."""
 

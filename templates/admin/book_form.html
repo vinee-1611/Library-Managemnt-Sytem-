@@ -12,71 +12,76 @@
 <div class="content-page">
 <div class="info-panel">
 <form method="POST" action="{{ url_for('books.add') if not book else url_for('books.edit', book_id=book.id) }}">
+    {% set d = form if not book and form else {} %}
     <div class="grid" style="grid-template-columns: 1fr 1fr;">
         <div class="form-group">
             <label class="form-label">Title <span class="required">*</span></label>
-            <input class="form-input" type="text" name="title" required value="{{ book.title if book }}" placeholder="e.g. Python Programming">
+            <input class="form-input" type="text" name="title" required value="{{ d.get('title') if d.get('title') else (book.title if book) }}" placeholder="e.g. Python Programming">
         </div>
         <div class="form-group">
             <label class="form-label">Author <span class="required">*</span></label>
-            <input class="form-input" type="text" name="author" required value="{{ book.author if book }}" placeholder="e.g. Mark Lutz">
+            <input class="form-input" type="text" name="author" required value="{{ d.get('author') if d.get('author') else (book.author if book) }}" placeholder="e.g. Mark Lutz">
         </div>
         <div class="form-group">
             <label class="form-label">Book Code</label>
-            <input class="form-input" type="text" name="book_code" value="{{ book.book_code if book }}" placeholder="e.g. PY-1023" {{ 'readonly' if book }}>
+            <input class="form-input" type="text" name="book_code" value="{{ d.get('book_code') if d.get('book_code') else (book.book_code if book) }}" placeholder="e.g. PY-1023" {{ 'readonly' if book }}>
         </div>
         <div class="form-group">
             <label class="form-label">ISBN</label>
-            <input class="form-input" type="text" name="isbn" value="{{ book.isbn if book }}" placeholder="e.g. 9781449355739">
+            <input class="form-input" type="text" name="isbn" value="{{ d.get('isbn') if d.get('isbn') else (book.isbn if book) }}" placeholder="e.g. 9781449355739">
         </div>
         <div class="form-group">
             <label class="form-label">Publisher</label>
-            <input class="form-input" type="text" name="publisher" value="{{ book.publisher if book }}">
+            <input class="form-input" type="text" name="publisher" value="{{ d.get('publisher') if d.get('publisher') else (book.publisher if book) }}">
         </div>
         <div class="form-group">
             <label class="form-label">Edition</label>
-            <input class="form-input" type="text" name="edition" value="{{ book.edition if book }}">
+            <input class="form-input" type="text" name="edition" value="{{ d.get('edition') if d.get('edition') else (book.edition if book) }}">
         </div>
         <div class="form-group">
             <label class="form-label">Category</label>
-            <input class="form-input" type="text" name="category" value="{{ book.category if book }}" placeholder="e.g. Programming">
+            <input class="form-input" type="text" name="category" value="{{ d.get('category') if d.get('category') else (book.category if book) }}" placeholder="e.g. Programming">
         </div>
         <div class="form-group">
             <label class="form-label">Subject</label>
-            <input class="form-input" type="text" name="subject" value="{{ book.subject if book }}">
+            <input class="form-input" type="text" name="subject" value="{{ d.get('subject') if d.get('subject') else (book.subject if book) }}">
         </div>
         <div class="form-group">
             <label class="form-label">Department</label>
-            <input class="form-input" type="text" name="department" value="{{ book.department if book }}" placeholder="e.g. Computer Science">
+            <input class="form-input" type="text" name="department" value="{{ d.get('department') if d.get('department') else (book.department if book) }}" placeholder="e.g. Computer Science">
         </div>
         <div class="form-group">
             <label class="form-label">Language</label>
-            <input class="form-input" type="text" name="language" value="{{ book.language if book }}" placeholder="e.g. English">
+            <input class="form-input" type="text" name="language" value="{{ d.get('language') if d.get('language') else (book.language if book) }}" placeholder="e.g. English">
         </div>
         <div class="form-group">
             <label class="form-label">Publication Year</label>
-            <input class="form-input" type="text" name="publication_year" value="{{ book.publication_year if book }}">
+            <input class="form-input" type="text" name="publication_year" value="{{ d.get('publication_year') if d.get('publication_year') else (book.publication_year if book) }}">
         </div>
         <div class="form-group">
             <label class="form-label">Number of Copies {% if not book %}<span class="required">*</span>{% endif %}</label>
-            <input class="form-input" type="number" name="total_copies" min="1" value="{{ book.total_copies if book else 1 }}" {{ 'readonly' if book }}>
+            <input class="form-input" type="number" name="total_copies" min="1" value="{{ d.get('total_copies') if d.get('total_copies') else (book.total_copies if book else 1) }}" {{ 'readonly' if book }}>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Barcode Prefix</label>
+            <input class="form-input" type="text" name="barcode_prefix" value="{{ d.get('barcode_prefix') if d.get('barcode_prefix') }}" placeholder="e.g. ALG (generates ALG-0001...)">
         </div>
         <div class="form-group">
             <label class="form-label">Shelf Number</label>
-            <input class="form-input" type="text" name="shelf_number" value="{{ book.shelf_number if book }}" placeholder="e.g. A-12">
+            <input class="form-input" type="text" name="shelf_number" value="{{ d.get('shelf_number') if d.get('shelf_number') else (book.shelf_number if book) }}" placeholder="e.g. A-12">
         </div>
         <div class="form-group">
             <label class="form-label">Rack Number</label>
-            <input class="form-input" type="text" name="rack_number" value="{{ book.rack_number if book }}">
+            <input class="form-input" type="text" name="rack_number" value="{{ d.get('rack_number') if d.get('rack_number') else (book.rack_number if book) }}">
         </div>
     </div>
     <div class="form-group">
         <label class="form-label">Location</label>
-        <input class="form-input" type="text" name="location" value="{{ book.location if book }}" placeholder="e.g. First Floor, East Wing">
+        <input class="form-input" type="text" name="location" value="{{ d.get('location') if d.get('location') else (book.location if book) }}" placeholder="e.g. First Floor, East Wing">
     </div>
     <div class="form-group">
         <label class="form-label">Description</label>
-        <textarea class="form-textarea" name="description">{{ book.description if book }}</textarea>
+        <textarea class="form-textarea" name="description">{{ d.get('description') if d.get('description') else (book.description if book) }}</textarea>
     </div>
     <div class="flex mt-16">
         <button type="submit" class="btn btn-primary">{{ 'Add Book' if not book else 'Save Changes' }}</button>

@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Edit User - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Account</h1>
+        <p class="page-subtitle">{{ user.admin_profile.full_name if user.admin_profile else user.username }}</p>
+    </div>
+    <a href="{{ url_for('admin_users.index') }}" class="btn btn-secondary">← Back</a>
+</div>
+
+<div class="content-page">
+<div class="info-panel">
+<form method="POST" action="{{ url_for('admin_users.edit', user_id=user.id) }}">
+    <div class="grid" style="grid-template-columns:1fr 1fr;">
+        <div class="form-group">
+            <label class="form-label">Full Name <span class="required">*</span></label>
+            <input class="form-input" type="text" name="full_name" required value="{{ user.admin_profile.full_name if user.admin_profile else '' }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Username</label>
+            <input class="form-input" type="text" value="{{ user.username }}" readonly>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-input" type="email" name="email" value="{{ user.email }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input class="form-input" type="text" name="phone" value="{{ user.admin_profile.phone or '' if user.admin_profile is defined and user.admin_profile else '' }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Role</label>
+            <select class="form-select" name="role">
+                <option value="librarian" {{ 'selected' if user.role == 'librarian' }}>Librarian</option>
+                <option value="super_admin" {{ 'selected' if user.role == 'super_admin' }}>Super Admin</option>
+            </select>
+        </div>
+    </div>
+    <div class="mt-16">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+</form>
+</div>
+</div>
+{% endblock %}

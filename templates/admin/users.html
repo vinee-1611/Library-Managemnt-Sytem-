@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}User Management - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">User Management</h1>
+        <p class="page-subtitle">Manage administrator and librarian accounts.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_for('admin_users.add') }}" class="btn btn-primary">Add User</a>
+    </div>
+</div>
+
+<form class="search-bar" method="GET" action="{{ url_for('admin_users.index') }}">
+    <input class="form-input" type="text" name="q" value="{{ q }}" placeholder="Search by username or email..." autocomplete="off">
+    <select class="form-select" name="role" style="max-width:180px;">
+        <option value="">All Roles</option>
+        <option value="super_admin" {{ 'selected' if role_filter == 'super_admin' }}>Super Admin</option>
+        <option value="librarian" {{ 'selected' if role_filter == 'librarian' }}>Librarian</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+<div class="table-wrapper">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for user in users %}
+        <tr>
+            <td><strong>{{ user.admin_profile.full_name if user.admin_profile else user.username }}</strong></td>
+            <td>{{ user.username }}</td>
+            <td>{{ user.email }}</td>
+            <td><span class="badge badge-{{ 'primary' if user.role == 'super_admin' else 'info' }}">{{ user.role|replace('_',' ')|title }}</span></td>
+            <td><span class="badge {{ 'badge-active' if user.is_active_user else 'badge-inactive' }}">{{ 'Active' if user.is_active_user else 'Inactive' }}</span></td>
+            <td>{{ user.last_login.strftime('%d-%m-%Y %H:%M') if user.last_login else 'Never' }}</td>
+            <td>
+                <div class="flex" style="gap:6px; flex-wrap:wrap;">
+                    <a href="{{ url_for('admin_users.edit', user_id=user.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                    <a href="{{ url_for('admin_users.activity', user_id=user.id) }}" class="btn btn-secondary btn-sm">Activity</a>
+                    <form method="POST" action="{{ url_for('admin_users.toggle', user_id=user.id) }}" style="display:inline;">
+                        <button class="btn btn-secondary btn-sm" type="submit" data-confirm="{{ 'Deactivate' if user.is_active_user else 'Activate' }} this account?">
+                            {{ 'Deactivate' if user.is_active_user else 'Activate' }}
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin_users.reset_password', user_id=user.id) }}" style="display:inline;">
+                        <input type="hidden" name="new_password" value="library123">
+                        <button class="btn btn-secondary btn-sm" type="submit" data-confirm="Reset password to default 'library123'?">Reset PW</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7"><div class="empty-state" style="border:none; padding:24px;"><h3>No users found</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

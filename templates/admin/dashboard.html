@@ -12,43 +12,53 @@
     </div>
 </div>
 
+<div class="info-panel quick-actions">
+    <div class="block-title">Quick Operations</div>
+    <div class="quick-action-grid">
+        <a href="{{ url_for('transactions.issue') }}" class="btn btn-primary btn-block btn-lg">ISSUE BOOK</a>
+        <a href="{{ url_for('transactions.return_book_view') }}" class="btn btn-success btn-block btn-lg">RETURN BOOK</a>
+        <a href="{{ url_for('librarian.search') }}" class="btn btn-secondary btn-block">FIND STUDENT</a>
+        <a href="{{ url_for('librarian.search') }}" class="btn btn-secondary btn-block">FIND BOOK</a>
+    </div>
+</div>
+
 <div class="stat-grid">
-    <div class="stat-card">
+    <a class="stat-card" href="{{ url_for('books.index') }}">
         <div class="stat-label">Total Books</div>
         <div class="stat-value">{{ total_books }}</div>
-    </div>
-    <div class="stat-card">
+    </a>
+    <a class="stat-card" href="{{ url_for('books.index') }}">
         <div class="stat-label">Total Copies</div>
         <div class="stat-value">{{ total_copies }}</div>
-    </div>
-    <div class="stat-card">
+    </a>
+    <a class="stat-card" href="{{ url_for('books.index') }}">
         <div class="stat-label">Available</div>
         <div class="stat-value positive">{{ available_copies }}</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Issued</div>
+    </a>
+    <a class="stat-card" href="{{ url_for('transactions.manage', status='issued') }}">
+        <div class="stat-label">Issued Copies</div>
         <div class="stat-value">{{ issued_copies }}</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Overdue</div>
+    </a>
+    <a class="stat-card" href="{{ url_for('transactions.overdue') }}">
+        <div class="stat-label">Overdue Books</div>
         <div class="stat-value {% if overdue_loans > 0 %}text-danger{% endif %}">{{ overdue_loans }}</div>
-    </div>
-    <div class="stat-card">
+    </a>
+    <a class="stat-card" href="{{ url_for('students.index') }}">
         <div class="stat-label">Total Students</div>
         <div class="stat-value">{{ total_students }}</div>
-    </div>
-    <div class="stat-card">
+    </a>
+    <a class="stat-card" href="{{ url_for('transactions.manage') }}">
         <div class="stat-label">Today's Issues</div>
         <div class="stat-value">{{ today_issues }}</div>
-    </div>
-    <div class="stat-card">
+    </a>
+    <a class="stat-card" href="{{ url_for('transactions.manage') }}">
         <div class="stat-label">Today's Returns</div>
         <div class="stat-value">{{ today_returns }}</div>
-    </div>
-    <div class="stat-card">
+    </a>
+    <a class="stat-card" href="{{ url_for('transactions.dues') }}">
         <div class="stat-label">Outstanding Dues</div>
         <div class="stat-value money">₹{{ '%.0f'|format(outstanding_fines) }}</div>
-    </div>
+    </a>
 </div>
 
 <div class="flex-between mb-16">

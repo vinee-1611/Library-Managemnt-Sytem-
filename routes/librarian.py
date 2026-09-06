@@ -58,6 +58,57 @@ def dashboard():
                            recent_imports=recent_imports)
 
 
+@librarian_bp.route('/search')
+@login_required
+@admin_required
+def search():
+    query = request.args.get('q', '').strip()
+    results = {'students': [], 'books': [], 'copies': [], 'loans': []}
+    if query:
+        search = f'%{query}%'
+
+        students = (Student.query.filter(db.or_(
+            Student.full_name.ilike(search),
+            Student.student_id.ilike(search),
+            Student.roll_number.ilike(search),
+            Student.id_card_barcode.ilike(search),
+            Student.email.ilike(search)
+        )).limit(10).all())
+        results['students'] = [{
+            'student': s,
+            'active': len(s.active_loans),
+            'overdue': len(s.overdue_loans),
+            'dues': s.outstanding_fines
+        } for s in students]
+
+        books = (Book.query.filter(db.or_(
+            Book.title.ilike(search),
+            Book.author.ilike(search),
+            Book.book_code.ilike(search),
+            Book.isbn.ilike(search)
+        )).limit(10).all())
+        results['books'] = books
+
+        copies = BookCopy.query.filter(BookCopy.barcode.ilike(search)).limit(10).all()
+        results['copies'] = copies
+
+        active_loans = (Loan.query
+                        .join(Student, Loan.student_id == Student.id)
+                        .join(BookCopy, Loan.book_copy_id == BookCopy.id)
+                        .filter(Loan.status.in_(['issued', 'overdue']))
+                        .filter(db.or_(
+                            Student.full_name.ilike(search),
+                            Student.roll_number.ilike(search),
+                            Student.student_id.ilike(search),
+                            BookCopy.barcode.ilike(search)
+                        ))
+                        .limit(15)
+                        .all())
+        results['loans'] = active_loans
+
+    return render_template('admin/search.html', query=query, results=results)
+
+
 @librarian_bp.route('/notifications')
 @login_required
 @admin_required

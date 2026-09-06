@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Add Student - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Add Student</h1>
+        <p class="page-subtitle">Manually register a student account and library record.</p>
+    </div>
+    <a href="{{ url_for('students.index') }}" class="btn btn-secondary">← Back</a>
+</div>
+
+<div class="content-page">
+<div class="info-panel">
+<form method="POST" action="{{ url_for('students.add') }}" id="add-student-form">
+    <div class="block-title">Identity</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;">
+        <div class="form-group">
+            <label class="form-label">Student ID <span class="required">*</span></label>
+            <input class="form-input" type="text" name="student_id" required value="{{ form.get('student_id', '') }}" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Roll Number <span class="required">*</span></label>
+            <input class="form-input" type="text" name="roll_number" required value="{{ form.get('roll_number', '') }}" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Student Name <span class="required">*</span></label>
+            <input class="form-input" type="text" name="full_name" required value="{{ form.get('full_name', '') }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Department <span class="required">*</span></label>
+            <input class="form-input" type="text" name="department" required value="{{ form.get('department', '') }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Branch</label>
+            <input class="form-input" type="text" name="branch" value="{{ form.get('branch', '') }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Program</label>
+            <input class="form-input" type="text" name="program" placeholder="B.Tech, M.Sc..." value="{{ form.get('program', '') }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Year</label>
+            <input class="form-input" type="text" name="year" placeholder="1 / 2 / 3 / 4" value="{{ form.get('year', '') }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Section</label>
+            <input class="form-input" type="text" name="section" value="{{ form.get('section', '') }}">
+        </div>
+    </div>
+
+    <div class="block-title mt-24">Contact</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;">
+        <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-input" type="email" name="email" value="{{ form.get('email', '') }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Mobile Number</label>
+            <input class="form-input" type="text" name="mobile" value="{{ form.get('mobile', '') }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label">ID Card Barcode</label>
+            <input class="form-input" type="text" name="id_card_barcode" placeholder="STU23CSE101" value="{{ form.get('id_card_barcode', '') }}" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Admission / Registration No.</label>
+            <input class="form-input" type="text" name="admission_no" value="{{ form.get('admission_no', '') }}">
+        </div>
+    </div>
+
+    <div class="block-title mt-24">Account</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="form-group">
+            <label class="form-label">Account Status</label>
+            <select class="form-select" name="account_status">
+                <option value="active" {{ 'selected' if form.get('account_status', 'active') == 'active' }}>Active</option>
+                <option value="inactive" {{ 'selected' if form.get('account_status') == 'inactive' }}>Inactive</option>
+                <option value="archived" {{ 'selected' if form.get('account_status') == 'archived' }}>Archived</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Login Password</label>
+            <input class="form-input" type="text" name="password" placeholder="Defaults to Student ID" value="{{ form.get('password', '') }}">
+        </div>
+    </div>
+
+    <div class="mt-24">
+        <button type="submit" class="btn btn-primary">Save Student</button>
+        <a href="{{ url_for('students.import_students_view') }}" class="btn btn-secondary">Import Instead</a>
+    </div>
+</form>
+</div>
+</div>
+{% endblock %}

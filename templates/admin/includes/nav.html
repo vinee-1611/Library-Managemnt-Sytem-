@@ -5,16 +5,21 @@
         </a>
         <ul class="nav-links">
             <li><a href="{{ url_for('librarian.dashboard') }}" class="{{ 'active' if request.endpoint == 'librarian.dashboard' }}">Dashboard</a></li>
-            <li><a href="{{ url_for('books.index') }}" class="{{ 'active' if request.endpoint in ['books.index', 'books.add', 'books.edit', 'books.copies', 'books.import_books_view'] }}">Books</a></li>
-            <li><a href="{{ url_for('students.index') }}" class="{{ 'active' if request.endpoint in ['students.index', 'students.detail', 'students.import_students_view', 'students.edit'] }}">Students</a></li>
+            <li><a href="{{ url_for('librarian.search') }}" class="{{ 'active' if request.endpoint == 'librarian.search' }}">Search</a></li>
+            <li><a href="{{ url_for('books.index') }}" class="{{ 'active' if request.endpoint in ['books.index', 'books.add', 'books.edit', 'books.copies', 'books.import_books_view', 'books.export', 'books.copy_set_status'] }}">Books</a></li>
+            <li><a href="{{ url_for('students.index') }}" class="{{ 'active' if request.endpoint in ['students.index', 'students.add', 'students.detail', 'students.import_students_view', 'students.edit', 'students.export'] }}">Students</a></li>
             <li><a href="{{ url_for('transactions.issue') }}" class="{{ 'active' if request.endpoint == 'transactions.issue' }}">Issue</a></li>
             <li><a href="{{ url_for('transactions.return_book_view') }}" class="{{ 'active' if request.endpoint == 'transactions.return_book_view' }}">Return</a></li>
             <li><a href="{{ url_for('transactions.manage') }}" class="{{ 'active' if request.endpoint in ['transactions.manage', 'transactions.extensions'] }}">Transactions</a></li>
             <li><a href="{{ url_for('transactions.overdue') }}" class="{{ 'active' if request.endpoint == 'transactions.overdue' }}">Overdue</a></li>
             <li><a href="{{ url_for('transactions.dues') }}" class="{{ 'active' if request.endpoint in ['transactions.dues', 'transactions.update_fine'] }}">Dues</a></li>
             <li><a href="{{ url_for('librarian.notifications') }}" class="{{ 'active' if request.endpoint in ['librarian.notifications', 'librarian.send_notification'] }}">Notify</a></li>
-            <li><a href="{{ url_for('librarian.newsletter') }}" class="{{ 'active' if request.endpoint == 'librarian.newsletter' }}">News</a></li>
+            <li><a href="{{ url_for('librarian.newsletter') }}" class="{{ 'active' if request.endpoint == 'librarian.newsletter' }}">AI News</a></li>
             <li><a href="{{ url_for('librarian.reports') }}" class="{{ 'active' if request.endpoint in ['librarian.reports', 'librarian.export_report'] }}">Reports</a></li>
+            {% if current_user.is_super_admin %}
+            <li><a href="{{ url_for('admin_users.index') }}" class="{{ 'active' if request.endpoint in ['admin_users.index', 'admin_users.add', 'admin_users.edit', 'admin_users.activity'] }}">Users</a></li>
+            {% endif %}
+            <li><a href="{{ url_for('librarian.audit_logs') }}" class="{{ 'active' if request.endpoint == 'librarian.audit_logs' }}">Audit</a></li>
             <li><a href="{{ url_for('librarian.settings') }}" class="{{ 'active' if request.endpoint == 'librarian.settings' }}">Settings</a></li>
         </ul>
         <div class="nav-user">

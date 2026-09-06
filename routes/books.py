@@ -49,62 +49,95 @@ def index():
 @admin_required
 def add():
     if request.method == 'POST':
-        title = request.form.get('title', '').strip()
-        author = request.form.get('author', '').strip()
-        book_code = request.form.get('book_code', '').strip()
-        isbn = request.form.get('isbn', '').strip()
-        total_copies = request.form.get('total_copies', 1, type=int)
+        form = request.form
+        title = form.get('title', '').strip()
+        author = form.get('author', '').strip()
+        book_code = form.get('book_code', '').strip()
+        isbn = form.get('isbn', '').strip()
+        barcode_prefix = form.get('barcode_prefix', '').strip()
+        total_copies = form.get('total_copies', 1, type=int)
         if total_copies < 1:
             total_copies = 1
 
-        if not title or not author:
-            flash('Title and Author are required.', 'error')
-            return render_template('admin/book_form.html')
-
+        errors = []
+        if not title:
+            errors.append('Title is required.')
+        if not author:
+            errors.append('Author is required.')
+        if isbn:
+            isbn_clean = isbn.replace('-', '')
+            if not isbn_clean.isdigit() or len(isbn_clean) not in (10, 13):
+                errors.append('ISBN must be a valid 10 or 13 digit number.')
         if book_code and Book.query.filter_by(book_code=book_code).first():
-            flash(f'Book code {book_code} already exists.', 'error')
-            return render_template('admin/book_form.html')
+            errors.append(f'A book with book code "{book_code}" already exists.')
+        if barcode_prefix and len(barcode_prefix) < 2:
+            errors.append('Barcode prefix must be at least 2 characters.')
 
-        book = Book(
-            book_code=book_code or f'BK{int(db.session.query(db.func.max(Book.id)).scalar() or 0) + 1:04d}',
-            title=title,
-            author=author,
-            isbn=isbn or None,
-            publisher=request.form.get('publisher', '').strip() or None,
-            edition=request.form.get('edition', '').strip() or None,
-            category=request.form.get('category', '').strip() or None,
-            subject=request.form.get('subject', '').strip() or None,
-            department=request.form.get('department', '').strip() or None,
-            language=request.form.get('language', '').strip() or None,
-            publication_year=request.form.get('publication_year', '').strip() or None,
-            description=request.form.get('description', '').strip() or None,
-            shelf_number=request.form.get('shelf_number', '').strip() or None,
-            rack_number=request.form.get('rack_number', '').strip() or None,
-            location=request.form.get('location', '').strip() or None,
-            total_copies=total_copies,
-            available_copies=total_copies,
-            status='active'
-        )
-        db.session.add(book)
-        db.session.flush()
+        barcodes = []
+        base_code = book_code or f'BK{int(db.session.query(db.func.max(Book.id)).scalar() or 0) + 1:04d}'
+        if barcode_prefix:
+            barcodes = [f'{barcode_prefix}-{i:04d}' for i in range(1, total_copies + 1)]
+        else:
+            barcodes = [f'BOOK-{base_code}-{i:04d}' for i in range(1, total_copies + 1)]
 
-        for i in range(1, total_copies + 1):
-            barcode = f'BOOK-{book.book_code}-{i:04d}'
-            copy = BookCopy(
-                book_id=book.id,
-                barcode=barcode,
-                status='available',
-                shelf_number=book.shelf_number,
-                rack_number=book.rack_number
+        for bar in barcodes:
+            if BookCopy.query.filter_by(barcode=bar).first():
+                errors.append(f'A physical copy with barcode "{bar}" already exists.')
+                break
+
+        if errors:
+            for e in errors:
+                flash(e, 'error')
+            return render_template('admin/book_form.html', book=None, form=form), 400
+
+        try:
+            book = Book(
+                book_code=book_code or base_code,
+                title=title,
+                author=author,
+                isbn=isbn or None,
+                publisher=form.get('publisher', '').strip() or None,
+                edition=form.get('edition', '').strip() or None,
+                category=form.get('category', '').strip() or None,
+                subject=form.get('subject', '').strip() or None,
+                department=form.get('department', '').strip() or None,
+                language=form.get('language', '').strip() or None,
+                publication_year=form.get('publication_year', '').strip() or None,
+                description=form.get('description', '').strip() or None,
+                shelf_number=form.get('shelf_number', '').strip() or None,
+                rack_number=form.get('rack_number', '').strip() or None,
+                location=form.get('location', '').strip() or None,
+                total_copies=total_copies,
+                available_copies=total_copies,
+                status='active'
             )
-            db.session.add(copy)
+            db.session.add(book)
+            db.session.flush()
 
-        db.session.commit()
-        audit_log(current_user, 'Book added', 'book', book.id, f'"{book.title}" by {book.author}')
-        flash('Book and physical copies added successfully.', 'success')
-        return redirect(url_for('books.index'))
+            for bar in barcodes:
+                copy = BookCopy(
+                    book_id=book.id,
+                    barcode=bar,
+                    status='available',
+                    shelf_number=book.shelf_number,
+                    rack_number=book.rack_number
+                )
+                db.session.add(copy)
 
-    return render_template('admin/book_form.html', book=None)
+            db.session.commit()
+            book_id = book.id
+            db.session.expire_all()
+
+            audit_log(current_user, 'Book added', 'book', book_id,
+                      f'"{book.title}" by {book.author}')
+            flash(f'Book added successfully. {total_copies} physical copy/copies created.', 'success')
+            return redirect(url_for('books.copies', book_id=book_id))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Unable to add book: {str(e)}', 'error')
+            return render_template('admin/book_form.html', book=None, form=form), 400
+
+    return render_template('admin/book_form.html', book=None, form={})
 
 
 @books_bp.route('/<int:book_id>/edit', methods=['GET', 'POST'])
@@ -179,6 +212,44 @@ def add_copy(book_id):
     return redirect(url_for('books.copies', book_id=book.id))
 
 
+@books_bp.route('/copies/<int:copy_id>/set-status', methods=['POST'])
+@login_required
+@admin_required
+def copy_set_status(copy_id):
+    copy = BookCopy.query.get_or_404(copy_id)
+    book = copy.book
+    new_status = request.form.get('status', '').strip()
+    notes = request.form.get('condition_notes', '').strip() or None
+
+    allowed = ('available', 'lost', 'damaged', 'maintenance', 'archived')
+    if new_status not in allowed:
+        flash('Invalid status.', 'error')
+        return redirect(url_for('books.copies', book_id=book.id))
+
+    old_status = copy.status
+    if copy.current_loan and new_status != 'archived':
+        flash('This copy is on loan. Return it before changing status.', 'error')
+        return redirect(url_for('books.copies', book_id=book.id))
+
+    if new_status == 'available' and copy.current_loan:
+        flash('This copy is still on loan. Complete the return first.', 'error')
+        return redirect(url_for('books.copies', book_id=book.id))
+
+    if old_status == 'available' and copy.current_loan is None and new_status in ('lost', 'damaged', 'maintenance', 'archived'):
+        book.available_copies = max(0, book.available_copies - 1)
+    elif new_status == 'available' and old_status in ('lost', 'damaged', 'maintenance', 'archived'):
+        book.available_copies = min(book.total_copies, book.available_copies + 1)
+
+    copy.status = new_status
+    if notes:
+        copy.condition_notes = notes
+    db.session.commit()
+    audit_log(current_user, 'Copy status changed', 'book_copy', copy.id,
+              f'{book.book_code} {copy.barcode}: {old_status} -> {new_status}')
+    flash(f'Copy {copy.barcode} status set to {new_status}.', 'success')
+    return redirect(url_for('books.copies', book_id=book.id))
+
+
 @books_bp.route('/barcode/<int:copy_id>/print')
 @login_required
 @admin_required
@@ -191,6 +262,29 @@ def barcode_print(copy_id):
         return redirect(url_for('books.copies', book_id=book.id))
     return send_file(output, mimetype='image/png', as_attachment=True,
                      download_name=f'Barcode-{copy.barcode}.png')
+
+
+@books_bp.route('/export')
+@login_required
+@admin_required
+def export():
+    import csv, io
+    from flask import Response
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Book Code', 'Title', 'Author', 'ISBN', 'Category', 'Subject',
+                     'Department', 'Language', 'Publisher', 'Edition',
+                     'Publication Year', 'Shelf', 'Rack', 'Location',
+                     'Total Copies', 'Available Copies', 'Status'])
+    for b in Book.query.order_by(Book.title).all():
+        writer.writerow([b.book_code, b.title, b.author, b.isbn, b.category,
+                         b.subject, b.department, b.language, b.publisher,
+                         b.edition, b.publication_year, b.shelf_number,
+                         b.rack_number, b.location, b.total_copies,
+                         b.available_copies, b.status])
+    output.seek(0)
+    return Response(output.getvalue(), mimetype='text/csv',
+                    headers={'Content-Disposition': 'attachment; filename=books_export.csv'})
 
 
 @books_bp.route('/import', methods=['GET', 'POST'])
