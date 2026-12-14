@@ -54,7 +54,9 @@ def create_app(config_name=None):
         validate_token()
 
     with app.app_context():
-        db.create_all()
+        import os
+    os.makedirs(os.path.join(app.instance_path), exist_ok=True)
+    db.create_all()
         _auto_migrate(db.engine)
         seed_demo_data()
 
